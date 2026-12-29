@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NAM-ARMS — Local AR Companion</title>
+  <style>
+    /* ===================================================================
+       Calm Forest-Green Fintech Layout (#12613E, Quixotic-clean)
+       No bounce loops, no duplicate tabs/icons, zero full-page blur.
+       Light blur(10px) strictly on Tools popover & modal overlays.
+    =================================================================== */
+    :root {
+      --bg: #eef0f2;
+      --canvas: #f7f8f9;
+      --surface: #ffffff;
+      --surface-soft: #f3f4f6;
+      --surface-hover: #eff2f4;
+      --border: #e5e8ec;
+      --border-strong: #d0d5dc;
+
+      --text: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #717984;
+
+      --accent: #12613e;
+      --accent-hover: #0d4b30;
+      --accent-soft: #ebf3ee;
+      --accent-border: #bfd9ca;
+      --accent-bar-muted: #b6d1c3;
+      --accent-text: #0f4f33;
+
+      --amber: #a85506;
+      --amber-soft: #fdf6e7;
+      --amber-border: #efd9ab;
+      --amber-text: #7a3b04;
+
+      --danger: #b91c1c;
+      --danger-soft: #fdf2f2;
+      --danger-border: #f2c8c8;
+      --danger-text: #8c1d1d;
+
+      --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.035);
+      --shadow-pop: 0 12px 32px rgba(15, 23, 42, 0.14);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0f1113;
+      --canvas: #14171a;
+      --surface: #1b1f24;
+      --surface-soft: #23282f;
+      --surface-hover: #282e36;
+      --border: #2b313a;
+      --border-strong: #3c434e;
+
+      --text: #f3f4f6;
+      --text-secondary: #c3c9d1;
+      --text-muted: #8a929e;
+
+      --accent: #1d7d52;
+      --accent-hover: #176643;
+      --accent-soft: rgba(29, 125, 82, 0.18);
+      --accent-border: rgba(29, 125, 82, 0.36);
+      --accent-bar-muted: #2d4c3e;
+      --accent-text: #8fd3b3;
+
+      --amber: #d99326;
+      --amber-soft: rgba(217, 147, 38, 0.13);
+      --amber-border: rgba(217, 147, 38, 0.32);
+      --amber-text: #e9c075;
+
+      --danger: #dc5b5b;
+      --danger-soft: rgba(220, 91, 91, 0.13);
+      --danger-border: rgba(220, 91, 91, 0.32);
+      --danger-text: #f0a8a8;
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-pop: 0 16px 38px rgba(0, 0, 0, 0.55);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html { scrollbar-gutter: stable; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Seamless scoped Light/Dark mode crossfade (removed right after 240ms) */
+    html.theme-switching,
+    html.theme-switching *,
+    html.theme-switching *::before,
+    html.theme-switching *::after {
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease !important;
+    }
+    /* Seamless tab panel crossfade (no layout shift, zero bounce) */
+    .content > section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .content > section.view-enter {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html.theme-switching,
+      html.theme-switching *,
+      html.theme-switching *::before,
+      html.theme-switching *::after,
+      .content > section,
+      .nav-pill-glider,
+      .top-nav-btn {
+        transition: none !important;
+      }
+    }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+    button, label, .switch, .switch-track, .seg-btn, .top-nav-btn, .icon-circle, .arrow-btn, .verify-btn, .ac-item {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    button:focus:not(:focus-visible),
+    input:focus:not(:focus-visible),
+    select:focus:not(:focus-visible),
+    textarea:focus:not(:focus-visible),
+    label:focus { outline: none; }
+    button:focus-visible,
+    input[type="range"]:focus-visible,
+    input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* Outer Clean Shell */
+    .shell {
+      max-width: 1440px;
+      margin: 16px auto;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px 20px 26px;
+      min-height: calc(100vh - 32px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Floating Pill Top Bar (single navigation source — zero duplicates) */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 12px 7px 14px;
+      box-shadow: var(--shadow-card);
+    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-mark {
+      width: 32px; height: 32px; border-radius: 999px;
+      background: var(--accent); color: #fff;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+
+    .top-nav {
+      position: relative;
+      display: flex; align-items: center; gap: 2px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      padding: 4px;
+    }
+    .nav-pill-glider {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      border-radius: 999px;
+      background: var(--surface);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+      transform: translateX(0);
+      width: 0;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), width 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease, background-color 0.2s ease;
+    }
+    html[data-theme="dark"] .nav-pill-glider {
+      background: var(--accent);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
+    }
+    .top-nav.no-glide .nav-pill-glider { transition: none; }
+    .top-nav-btn {
+      position: relative;
+      z-index: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.16s ease;
+    }
+    .top-nav-btn:hover { color: var(--text); }
+    .top-nav-btn.active {
+      color: var(--text);
+    }
+    html[data-theme="dark"] .top-nav-btn.active {
+      color: #fff;
+    }
+    .nav-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--border);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+    }
+    html[data-theme="dark"] .top-nav-btn.active .nav-badge {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+
+    .top-right {
+      display: flex; align-items: center; gap: 8px;
+      position: relative; flex-shrink: 0;
+    }
+    .icon-circle {
+      width: 34px; height: 34px; border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--canvas); color: var(--text-secondary);
+      display: grid; place-items: center; cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .icon-circle:hover { background: var(--surface-hover); color: var(--text); }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 999px;
+      background: var(--text); color: var(--surface);
+      font-size: 12.5px; font-weight: 700;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+
+    /* Tools Popover Dropdown (light blur(10px) strictly on overlay) */
+    .tools-dropdown {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: min(312px, calc(100vw - 24px));
+      background: rgba(255, 255, 255, 0.92);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 10px 14px 12px;
+      box-shadow: var(--shadow-pop);
+      z-index: 70;
+      max-height: calc(100dvh - 88px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+    .tools-dropdown::-webkit-scrollbar { width: 5px; }
+    .tools-dropdown::-webkit-scrollbar-track { background: transparent; }
+    .tools-dropdown::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+    html[data-theme="dark"] .tools-dropdown {
+      background: rgba(27, 31, 36, 0.92);
+    }
+    .dd-head {
+      padding: 2px 0 8px; border-bottom: 1px solid var(--border); margin-bottom: 2px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .dd-title { font-size: 13px; font-weight: 700; }
+    .dd-sub { font-size: 11px; color: var(--text-muted); }
+    .dd-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 5.5px 0; border-bottom: 1px solid var(--border);
+    }
+    .dd-item:last-of-type { border-bottom: none; }
+    .dd-name { font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .dd-desc { font-size: 10.5px; color: var(--text-muted); margin-top: 1px; line-height: 1.25; }
+    .dd-foot {
+      margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; gap: 6px;
+    }
+    .range-row {
+      padding: 6px 0; border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .range-head {
+      display: flex; justify-content: space-between; font-size: 12px; font-weight: 600;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; margin: 0; }
+
+    /* Clean Switch */
+    .switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; display: inline-block; -webkit-tap-highlight-color: transparent; }
+    .switch input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; outline: none; }
+    .switch input:focus-visible + .switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .switch-track {
+      position: absolute; inset: 0; border-radius: 999px;
+      background: var(--border-strong); cursor: pointer;
+      transition: background 0.14s ease;
+    }
+    .switch-track::before {
+      content: ""; position: absolute; width: 16px; height: 16px;
+      left: 3px; top: 3px; border-radius: 999px; background: #fff;
+      transition: transform 0.14s ease;
+    }
+    .switch input:checked + .switch-track { background: var(--accent); }
+    .switch input:checked + .switch-track::before { transform: translateX(16px); }
+
+    /* Content & Page Header */
+    .content { display: flex; flex-direction: column; gap: 16px; flex: 1; min-width: 0; }
+    .page-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; padding: 2px 2px 0;
+    }
+    .page-title { margin: 0; font-size: clamp(20px, 2.2vw, 26px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
+    .page-title span { color: var(--text-muted); font-weight: 400; }
+    .page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .date-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 13px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text-secondary); font-size: 12px; font-weight: 500;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 14px; border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--text);
+      font-size: 12.5px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-soft); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; }
+    .btn-icon { width: 28px; height: 28px; padding: 0; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-soft { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
+    .btn-danger-soft { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger-text); }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+    .card-head {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .card-title { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+    .card-sub { margin: 2px 0 0; font-size: 11.5px; color: var(--text-muted); }
+    .arrow-btn {
+      width: 30px; height: 30px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--canvas);
+      color: var(--text-secondary); display: grid; place-items: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .arrow-btn:hover { background: var(--surface-soft); color: var(--text); }
+
+    /* Dashboard 3-Column Bento */
+    .bento-top {
+      display: grid;
+      grid-template-columns: minmax(255px, 0.95fr) minmax(320px, 1.45fr) minmax(265px, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+    .bento-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .hero-green {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .hero-green-top {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; font-weight: 600; opacity: 0.9;
+    }
+    .hero-green-amt {
+      font-size: clamp(22px, 2.3vw, 28px); font-weight: 700; letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere;
+    }
+    .hero-green-foot {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; opacity: 0.85; font-variant-numeric: tabular-nums;
+      padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .stat-row-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 18px; }
+    .stat-big { font-size: 21px; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .pill-green { background: var(--accent-soft); color: var(--accent-text); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber-text); }
+    .pill-gray { background: var(--surface-soft); color: var(--text-secondary); }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+
+    /* Bar Chart */
+    .seg {
+      display: inline-flex; align-items: center; gap: 2px;
+      background: var(--surface-soft); padding: 3px; border-radius: 999px;
+    }
+    .seg-full { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+    .seg-full.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .seg-btn {
+      border: none; background: transparent; color: var(--text-muted);
+      padding: 5px 11px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--accent); color: #fff; }
+
+    .chart-box {
+      flex: 1; display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 12px; padding: 20px 6px 4px; min-height: 175px;
+    }
+    .bar-col {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      height: 100%; justify-content: flex-end; min-width: 0;
+    }
+    .bar-val { font-size: 10px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .bar-pill {
+      width: 100%; max-width: 44px; min-height: 14px;
+      border-radius: 999px; background: var(--accent-bar-muted);
+    }
+    .bar-pill.lead { background: var(--accent); }
+    .bar-lbl { font-size: 10.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+
+    .avatar-stack { display: flex; align-items: center; margin-top: 8px; }
+    .mini-av {
+      width: 34px; height: 34px; border-radius: 999px;
+      background: var(--surface-soft); border: 2px solid var(--surface);
+      color: var(--text); font-size: 12px; font-weight: 700;
+      display: grid; place-items: center; margin-left: -8px;
+    }
+    .mini-av:first-child { margin-left: 0; }
+    .mini-av.more { background: var(--accent); color: #fff; font-size: 11px; }
+
+    .bento-bottom {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(265px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+      scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+    }
+    .table-wrap::-webkit-scrollbar { height: 5px; }
+    .table-wrap::-webkit-scrollbar-track { background: transparent; }
+    .table-wrap::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    thead th {
+      text-align: left; padding: 8px 8px;
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    thead th.num, tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tbody td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-hover); }
+    tbody tr.verified-row { background: var(--accent-soft); }
+    tbody tr.flagged-row { background: var(--amber-soft); }
+    .empty-row { text-align: center; padding: 28px 14px; color: var(--text-muted); white-space: normal; }
+    html[data-density="compact"] tbody td { padding: 6px 8px; }
+    html[data-density="spacious"] tbody td { padding: 14px 10px; }
+
+    /* Forms */
+    .entry-grid { display: grid; grid-template-columns: minmax(310px, 0.9fr) minmax(380px, 1.1fr); gap: 16px; align-items: start; }
+    .matcher-grid { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(190px, 1.2fr) minmax(150px, 0.85fr) auto; gap: 10px; align-items: end; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .span-2 { grid-column: span 2; }
+    .field { display: flex; flex-direction: column; gap: 5px; position: relative; min-width: 0; }
+    .field label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); display: flex; justify-content: space-between; }
+    .col-hint { font-family: var(--mono); font-size: 10px; color: var(--text-muted); font-weight: 500; }
+    .input, .select, .textarea {
+      width: 100%; padding: 8px 12px;
+      border-radius: 11px; border: 1px solid var(--border-strong);
+      background: var(--canvas); color: var(--text); outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); background: var(--surface); }
+    .input.invalid { border-color: var(--danger); background: var(--danger-soft); }
+    .input.warn { border-color: var(--amber); background: var(--amber-soft); }
+    .hint { font-size: 11.5px; color: var(--text-muted); }
+    .err { font-size: 11px; font-weight: 600; color: var(--danger-text); }
+    .warn-box {
+      font-size: 11.5px; color: var(--amber-text);
+      background: var(--amber-soft); border: 1px solid var(--amber-border);
+      padding: 7px 11px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+
+    .ac-list {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 60;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 12px; box-shadow: var(--shadow-pop);
+      max-height: 210px; overflow-y: auto;
+    }
+    .ac-item {
+      padding: 8px 12px; cursor: pointer;
+      display: flex; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover { background: var(--accent-soft); }
+
+    /* Photo Viewer */
+    .viewer-stage {
+      height: 300px; border-radius: 14px;
+      background: var(--canvas); border: 1px dashed var(--border-strong);
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .viewer-stage.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .viewer-img { max-width: 96%; max-height: 96%; transform-origin: center; }
+    .viewer-empty { text-align: center; padding: 20px; color: var(--text-muted); font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+    .math-strip {
+      margin-top: 12px; padding: 11px 13px; border-radius: 13px;
+      background: var(--canvas); border: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+    }
+    .math-cell { display: flex; flex-direction: column; gap: 2px; }
+    .math-lbl { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+    .math-val { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .verify-btn {
+      width: 24px; height: 24px; border-radius: 999px;
+      border: 1.5px solid var(--border-strong); background: var(--surface);
+      color: transparent; display: inline-grid; place-items: center; cursor: pointer;
+    }
+    .verify-btn.checked { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .guide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+    .guide-card { border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; background: var(--canvas); }
+    .guide-card strong { display: block; font-size: 12.5px; margin-bottom: 3px; }
+    .guide-card span { font-size: 11.5px; color: var(--text-muted); }
+
+    /* Toast & Modal (light blur(10px) strictly on overlay backdrop) */
+    .toast-wrap { position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); right: max(16px, env(safe-area-inset-right)); left: auto; z-index: 100; display: flex; flex-direction: column; gap: 6px; pointer-events: none; max-width: min(380px, calc(100vw - 32px)); }
+    .toast { background: #18181b; color: #fff; padding: 9px 14px; border-radius: 12px; font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow-pop); }
+    .toast.ok { background: var(--accent); }
+    .toast.warn { background: #92400e; }
+    .toast.err { background: #991b1b; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(15, 23, 42, 0.36);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; max-width: 470px; width: 100%;
+      max-height: calc(100dvh - 28px);
+      display: flex; flex-direction: column;
+      box-shadow: var(--shadow-pop); overflow: hidden;
+    }
+    .modal.wide { max-width: 680px; }
+    .modal-head { padding: 13px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    .modal-head h3 { margin: 0; font-size: 15px; font-weight: 700; }
+    .modal-body { padding: 14px 18px; color: var(--text-secondary); font-size: 13px; overflow-y: auto; }
+    .modal-foot { padding: 11px 18px; border-top: 1px solid var(--border); background: var(--canvas); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+
+    /* Responsive Breakpoints: Ultra-wide / Laptop / Tablet / Mobile */
+    @media (min-width: 1600px) {
+      .shell { margin: 22px auto; padding: 20px 26px 30px; }
+    }
+    @media (max-width: 1180px) {
+      .shell {
+        margin: 0; border-radius: 0; border: none; min-height: 100dvh;
+        padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      }
+      .bento-top {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .bento-top > .card {
+        grid-column: 1 / -1;
+        order: -1;
+      }
+      .bento-bottom, .entry-grid { grid-template-columns: 1fr; }
+      .form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .matcher-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .matcher-grid > #btn-run-match { grid-column: 1 / -1; width: 100%; }
+    }
+    @media (max-width: 760px) {
+      .topbar {
+        border-radius: 18px;
+        flex-wrap: wrap;
+        padding: 9px 10px;
+        gap: 9px;
+      }
+      .brand { flex: 1 1 auto; }
+      .top-right { order: 2; }
+      .top-nav {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        gap: 2px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 3px;
+      }
+      .top-nav::-webkit-scrollbar { display: none; }
+      .top-nav-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 6px 6px;
+        font-size: clamp(10.5px, 3vw, 12px);
+        gap: 3px;
+        min-width: 0;
+      }
+      .nav-badge {
+        padding: 0 4px;
+        font-size: 9.5px;
+        min-width: 15px;
+        text-align: center;
+      }
+      .bento-top { grid-template-columns: 1fr; }
+      .bento-top > .card { order: 0; }
+      .form-grid, .form-grid-3, .matcher-grid { grid-template-columns: 1fr; }
+      .math-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .span-2 { grid-column: span 1; }
+      .chart-box { gap: 8px; min-height: 150px; padding: 14px 2px 2px; }
+      .bar-pill { max-width: 38px; }
+      .card { padding: 15px 16px; border-radius: 18px; }
+      .guide-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .shell {
+        gap: 12px;
+        padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      }
+      .content { gap: 12px; }
+      .card { padding: 14px; border-radius: 16px; }
+      .card-head { gap: 8px; margin-bottom: 10px; }
+      .page-head { gap: 8px; }
+      .page-actions { width: 100%; justify-content: space-between; }
+      .page-actions > .btn, .page-actions > .date-pill { flex: 1 1 auto; justify-content: center; }
+      .input, .select, .textarea { font-size: 16px; min-height: 40px; }
+      .seg-btn { font-size: 11px; padding: 6px 6px; }
+      .btn { min-height: 36px; }
+      .btn-sm { min-height: 32px; padding: 5px 10px; }
+      .icon-circle, .avatar { width: 36px; height: 36px; }
+      .tools-dropdown {
+        position: fixed;
+        top: calc(max(10px, env(safe-area-inset-top)) + 58px);
+        left: 10px;
+        right: 10px;
+        width: auto;
+        max-height: calc(100dvh - 82px);
+      }
+      .viewer-stage { height: 220px; }
+      .dd-item { flex-wrap: wrap; gap: 8px; }
+      #cust-search { width: 100% !important; }
+      #gap-start, #gap-end { flex: 1 1 95px; width: auto !important; }
+      #pref-date-fmt, #pref-ewt { width: 100% !important; }
+      .modal-backdrop { align-items: flex-end; }
+      .modal { border-radius: 20px 20px 14px 14px; max-height: calc(100dvh - 18px); }
+      .toast-wrap { left: 12px; right: 12px; max-width: none; }
+      .toast { text-align: center; }
+    }
+    @media (max-width: 390px) {
+      .brand-name { font-size: 14px; }
+      .top-nav-btn { padding: 6px 4px; font-size: 11px; gap: 3px; letter-spacing: -0.01em; }
+      .nav-badge { padding: 0 3.5px; font-size: 9px; min-width: 14px; }
+    }
+    @media (max-width: 360px) {
+      .top-nav-btn { padding: 6px 3px; font-size: 10.2px; gap: 2px; }
+      .nav-badge { padding: 0 3px; font-size: 8.5px; min-width: 13px; }
+      .stat-row-card { flex-direction: column; align-items: flex-start; }
+    }
+    /* Fluid Floating Hint Micro-Tip (laptop hover / keyboard focus only) */
+    .float-hint {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 120;
+      max-width: min(260px, calc(100vw - 24px));
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: rgba(17, 24, 39, 0.92);
+      color: #f9fafb;
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.35;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.2);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(0, 4px, 0);
+      transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: normal;
+    }
+    html[data-theme="dark"] .float-hint {
+      background: rgba(243, 244, 246, 0.94);
+      color: #111827;
+    }
+    .float-hint.show { opacity: 1; transform: translate3d(0, 0, 0); }
+
+    /* Non-Blocking Fluid Roaming Guide Coach (light blur strictly on floating card) */
+    .tour-coach {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: min(332px, calc(100vw - 24px));
+      z-index: 95;
+      background: rgba(255, 255, 255, 0.92);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      box-shadow: var(--shadow-pop);
+      overflow: hidden;
+      opacity: 1;
+      transform: translate3d(var(--tx, 16px), var(--ty, 76px), 0);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    }
+    html[data-theme="dark"] .tour-coach {
+      background: rgba(27, 31, 36, 0.92);
+    }
+    .tour-coach.dragging { transition: none; cursor: grabbing; user-select: none; }
+    .tour-coach.hidden { opacity: 0; pointer-events: none; }
+    .tour-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: grab;
+      touch-action: none;
+    }
+    .tour-head:active { cursor: grabbing; }
+    .tour-body { padding: 12px 14px 10px; }
+    .tour-foot {
+      padding: 9px 14px;
+      border-top: 1px solid var(--border);
+      background: rgba(247, 248, 249, 0.65);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    html[data-theme="dark"] .tour-foot { background: rgba(20, 23, 26, 0.55); }
+    .tour-dots { display: flex; align-items: center; gap: 5px; }
+    .tour-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--border-strong); border: none; padding: 0; cursor: pointer; transition: width 0.16s ease, background 0.16s ease; }
+    .tour-dot.active { width: 18px; background: var(--accent); }
+    .tour-step-tag { font-size: 10.5px; font-weight: 700; color: var(--accent-text); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; display: inline-block; margin-bottom: 6px; }
+    .tour-heading { margin: 0 0 4px; font-size: 14.5px; font-weight: 700; color: var(--text); letter-spacing: -0.015em; }
+    .tour-copy { margin: 0; font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; }
+    .tour-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+    .tour-chip { font-size: 10.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border); color: var(--text); }
+    .tour-chip.green { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
+    .tour-roam-note { font-size: 10.5px; color: var(--text-muted); margin-top: 8px; display: block; }
+    .tour-highlight { outline: 2px solid var(--accent) !important; outline-offset: 3px !important; border-radius: 12px; }
+    .top-nav.tour-highlight, .top-nav-btn.tour-highlight, #btn-tools.tour-highlight, .btn.tour-highlight { border-radius: 999px; }
+
+    @media (max-width: 640px) {
+      .tour-coach {
+        top: auto;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        left: 10px;
+        right: 10px;
+        width: auto;
+        transform: translate3d(0, 0, 0);
+        transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .tour-head { cursor: default; }
+    }
+    @media (hover: none) {
+      .float-hint { display: none !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tour-coach, .float-hint { transition: none !important; }
+    }
+
+    @media (max-height: 680px) and (min-width: 761px) {
+      .shell { margin: 0 auto; border-radius: 0; border-top: none; border-bottom: none; padding: 12px 18px 20px; gap: 12px; }
+      .content { gap: 12px; }
+      .card { padding: 14px 16px; }
+      .chart-box { min-height: 138px; padding-top: 10px; }
+      .viewer-stage { height: 230px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- FLOATING PILL TOP BAR (single navigation source — zero dupes) -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+            <line x1="8" y1="8" x2="16" y2="8"></line>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+            <path d="m8 16 2 2 4-4"></path>
+          </svg>
+        </div>
+        <span class="brand-name">NAM-ARMS</span>
+      </div>
+
+      <nav class="top-nav" aria-label="Main navigation">
+        <span class="nav-pill-glider" id="nav-pill-glider" aria-hidden="true"></span>
+        <button class="top-nav-btn active" data-view="dashboard">Dashboard</button>
+        <button class="top-nav-btn" data-view="invoices">Invoices <span class="nav-badge" id="nav-inv-count">0</span></button>
+        <button class="top-nav-btn" data-view="payments">Payments <span class="nav-badge" id="nav-pay-count">0</span></button>
+        <button class="top-nav-btn" data-view="customers">Customers</button>
+      </nav>
+
+      <div class="top-right">
+        <button class="icon-circle" id="btn-theme" title="Toggle light / dark mode" aria-label="Toggle theme"></button>
+        <button class="icon-circle" id="btn-tools" title="Tools & Display" aria-haspopup="true" aria-expanded="false" aria-label="Tools menu">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+        <div class="avatar" title="Ally — Finance Officer">A</div>
+
+        <!-- LIGHT-BLUR TOOLS DROPDOWN -->
+        <div class="tools-dropdown hidden" id="tools-menu" role="menu">
+          <div class="dd-head">
+            <div>
+              <div class="dd-title">Tools &amp; Extra Options</div>
+              <div class="dd-sub">Hidden until you turn them on</div>
+            </div>
+            <button type="button" class="btn btn-sm" id="btn-menu-reset">Reset</button>
+          </div>
+          <div class="dd-item"><div><div class="dd-name">Photo Viewer</div><div class="dd-desc">Side-by-side invoice photo box</div></div><label class="switch"><input type="checkbox" data-pref="showPhotoViewer" /><span class="switch-track"></span></label></div>
+          <div class="dd-item"><div><div class="dd-name">Live Tax Math</div><div class="dd-desc">Before VAT, VAT, EWT, Net</div></div><label class="switch"><input type="checkbox" data-pref="showMathStrip" /><span class="switch-track"></span></label></div>
+          <div class="dd-item"><div><div class="dd-name">Paste Reminders</div><div class="dd-desc">Safe Sheet column reminders</div></div><label class="switch"><input type="checkbox" data-pref="showPasteGuides" /><span class="switch-track"></span></label></div>
+          <div class="dd-item"><div><div class="dd-name">Booklet Gap Check</div><div class="dd-desc">Spot skipped/missing SI numbers</div></div><label class="switch"><input type="checkbox" data-pref="showGapCheck" /><span class="switch-track"></span></label></div>
+          <div class="dd-item"><div><div class="dd-name">Keep Date / Customer</div><div class="dd-desc">Lock fields after pressing Enter</div></div><label class="switch"><input type="checkbox" data-pref="showStickyToggles" /><span class="switch-track"></span></label></div>
+          <div class="dd-item"><div><div class="dd-name">Flag for Sales</div><div class="dd-desc">Mark wrong invoices to report</div></div><label class="switch"><input type="checkbox" data-pref="showFlagTool" /><span class="switch-track"></span></label></div>
+          <div class="dd-item"><div><div class="dd-name">7-Col Copy Button</div><div class="dd-desc">Copy all 7 invoice columns</div></div><label class="switch"><input type="checkbox" data-pref="show7ColCopy" /><span class="switch-track"></span></label></div>
+          <div class="dd-item"><div><div class="dd-name">Text / OCR Helper</div><div class="dd-desc">Paste scanned text to fill</div></div><label class="switch"><input type="checkbox" data-pref="showOcrBox" /><span class="switch-track"></span></label></div>
+          <div class="dd-item"><div><div class="dd-name">Copy Verified Only</div><div class="dd-desc">Export only ticked rows</div></div><label class="switch"><input type="checkbox" data-pref="verifiedOnly" /><span class="switch-track"></span></label></div>
+          <div class="dd-item"><div><div class="dd-name">Hover Hints</div><div class="dd-desc">Floating micro-tips on buttons</div></div><label class="switch"><input type="checkbox" data-pref="showHints" /><span class="switch-track"></span></label></div>
+          <div class="range-row">
+            <div class="range-head"><span>Match Tolerance</span><span class="mono" id="val-tol">₱1.50</span></div>
+            <input type="range" id="range-tol" min="0" max="10" step="0.5" value="1.5" />
+          </div>
+          <div class="range-row" style="border-bottom:none;">
+            <div class="range-head"><span>Table Density</span><span class="mono" id="val-density">Normal</span></div>
+            <input type="range" id="range-density" min="0" max="2" step="1" value="1" />
+          </div>
+          <div class="dd-foot">
+            <button type="button" class="btn btn-sm" id="btn-menu-all">Show All</button>
+            <button type="button" class="btn btn-sm btn-soft" id="btn-menu-settings">Defaults &amp; Backup</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ==================== DASHBOARD ==================== -->
+      <section id="view-dashboard" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="page-head">
+          <h1 class="page-title">Welcome Back, <span>Ally</span></h1>
+          <div class="page-actions">
+            <div class="date-pill" id="dash-date">Today</div>
+            <button class="btn" data-jump="invoices">+ New Invoice</button>
+          </div>
+        </div>
+
+        <div class="bento-top">
+          <div class="bento-col">
+            <div class="card" style="flex:1; display:flex; flex-direction:column;">
+              <div class="card-head">
+                <div><h3 class="card-title">Batch Gross</h3><p class="card-sub">Queued invoice total</p></div>
+                <button class="arrow-btn" data-jump="invoices" title="Open Invoices" aria-label="Open Invoices">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+                </button>
+              </div>
+              <div class="hero-green" style="margin-top:auto;">
+                <div class="hero-green-top"><span>NAM-ARMS</span><span id="dash-inv-count">0 invoices</span></div>
+                <div class="hero-green-amt" id="dash-gross">₱0.00</div>
+                <div class="hero-green-foot"><span id="dash-ver-lbl">0 verified</span><span id="dash-ewt-lbl">EWT ₱0.00</span></div>
+              </div>
+            </div>
+            <div class="card stat-row-card">
+              <div><div class="card-sub" style="margin:0;">Est. Net Collectible</div><div class="stat-big" id="dash-net">₱0.00</div></div>
+              <span class="pill pill-green" id="dash-vat-pill">VAT ₱0.00</span>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column;">
+            <div class="card-head">
+              <div><h3 class="card-title">Batch Overview</h3><p class="card-sub">Live breakdown from your local queue</p></div>
+              <div class="seg" id="dash-chart-mode">
+                <button type="button" class="seg-btn active" data-mode="amounts">Amounts</button>
+                <button type="button" class="seg-btn" data-mode="vat">VAT Split</button>
+              </div>
+            </div>
+            <div class="chart-box" id="dash-chart-box"></div>
+          </div>
+
+          <div class="bento-col">
+            <div class="card" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+              <div class="card-head" style="margin-bottom:8px;">
+                <div><h3 class="card-title">Booklet Tally</h3><p class="card-sub">Stack gross comparison</p></div>
+                <span class="pill pill-gray" id="dash-tally-pill">Not set</span>
+              </div>
+              <input type="text" inputmode="decimal" id="dash-tally-input" class="input tabular" placeholder="Enter stack total (₱)" style="text-align:center; font-weight:700; border-radius:999px; margin:4px 0 10px;" />
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button class="btn btn-primary" id="btn-dash-bf">Copy B–F</button>
+                <button class="btn" id="btn-dash-lm">Copy L–M</button>
+              </div>
+            </div>
+            <div class="card" style="padding:15px 18px;">
+              <div class="card-head" style="margin-bottom:6px;">
+                <div><h3 class="card-title">Saved Clients</h3><p class="card-sub" id="dash-cust-sub">0 in local autocomplete</p></div>
+                <button class="arrow-btn" data-jump="customers" title="Open Customers" aria-label="Open Customers">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+                </button>
+              </div>
+              <div class="avatar-stack" id="dash-avatars"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-bottom">
+          <div class="card">
+            <div class="card-head">
+              <div><h3 class="card-title">Recent Queue</h3><p class="card-sub">Latest invoices ready for Google Sheets</p></div>
+              <button class="arrow-btn" data-jump="invoices" title="View all invoices" aria-label="View all invoices">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Customer</th><th>Invoice</th><th>Date</th><th>Status</th><th class="num">Amount</th></tr></thead>
+                <tbody id="dash-recent-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div><h3 class="card-title">Payments Queue</h3><p class="card-sub">Ready for Payments tab</p></div>
+              <button class="arrow-btn" data-jump="payments" title="Open Payments" aria-label="Open Payments">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+              </button>
+            </div>
+            <div style="display:flex; align-items:baseline; gap:10px; margin-bottom:10px;">
+              <span class="stat-big" style="font-size:28px;" id="dash-pay-count">0</span>
+              <span class="pill pill-green" id="dash-pay-ver">0 verified</span>
+            </div>
+            <p class="card-sub" style="margin-bottom:14px;">Share a clean breakdown of queued collectibles and flagged SIs with Sales after encoding.</p>
+            <button class="btn btn-primary" id="btn-dash-sales-summary" style="width:100%;">Copy Sales / Collectibles Summary</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== INVOICES ==================== -->
+      <section id="view-invoices" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="page-head">
+          <h1 class="page-title">Invoices <span>Queue</span></h1>
+          <div class="page-actions">
+            <button class="btn" id="btn-open-web-csv">Import CSV</button>
+            <input type="file" id="web-csv-input" accept=".csv,text/csv" class="hidden" />
+          </div>
+        </div>
+
+        <div class="entry-grid">
+          <div class="card hidden" id="card-photo">
+            <div class="card-head">
+              <div><h3 class="card-title">Invoice Photo</h3><p class="card-sub" id="photo-name">In-memory only</p></div>
+              <div style="display:flex; gap:4px;">
+                <button class="btn btn-sm btn-icon" id="btn-zoom-out" disabled>−</button>
+                <button class="btn btn-sm btn-icon" id="btn-zoom-in" disabled>+</button>
+                <button class="btn btn-sm" id="btn-rotate" disabled>Rotate</button>
+                <button class="btn btn-sm btn-danger-soft" id="btn-remove-photo" disabled>Clear</button>
+              </div>
+            </div>
+            <div class="viewer-stage" id="viewer-stage">
+              <div class="viewer-empty" id="viewer-empty">
+                <span>Drop invoice photo or press Ctrl+V (stays local in RAM only).</span>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-pick-photo">Choose Photo</button>
+              </div>
+              <img id="viewer-img" class="viewer-img hidden" alt="Invoice copy" />
+              <input type="file" id="file-input" accept="image/*" multiple class="hidden" />
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:11.5px; color:var(--text-muted);">
+              <span id="photo-counter">No photos</span>
+              <div style="display:flex; gap:4px;">
+                <button class="btn btn-sm" id="btn-add-photo">+ Add</button>
+                <button class="btn btn-sm btn-icon" id="btn-prev-photo" disabled>‹</button>
+                <button class="btn btn-sm btn-icon" id="btn-next-photo" disabled>›</button>
+              </div>
+            </div>
+            <div id="feat-ocr" class="hidden" style="border-top:1px solid var(--border); margin-top:10px; padding-top:10px; display:flex; flex-direction:column; gap:6px;">
+              <div style="font-size:12px; font-weight:600;">Text / OCR Helper</div>
+              <textarea id="ocr-raw" class="textarea mono" rows="2" placeholder="Paste scanned text to extract fields..."></textarea>
+              <div><button type="button" class="btn btn-sm" id="btn-ocr-parse">Extract to Form</button></div>
+            </div>
+          </div>
+
+          <div class="card" id="card-inv-form" style="grid-column:1 / -1;">
+            <div class="card-head">
+              <div><h3 class="card-title" id="inv-form-title">New Invoice</h3><p class="card-sub">Always use the Sales Invoice (paper) date in Col E</p></div>
+              <div id="feat-sticky" class="hidden" style="display:flex; gap:12px; font-size:12px;">
+                <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="opt-keep-date" checked /> Keep Date</label>
+                <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="opt-keep-cust" /> Keep Customer</label>
+              </div>
+            </div>
+            <form id="invoice-form" autocomplete="off" novalidate>
+              <div class="form-grid-3">
+                <div class="field"><label for="inv-po"><span>PO Number</span><span class="col-hint">Col B</span></label><input type="text" id="inv-po" class="input mono" placeholder="PO-12345" /></div>
+                <div class="field">
+                  <label for="inv-no"><span>Invoice No *</span><span class="col-hint">Col C</span></label>
+                  <div style="display:flex; gap:5px;"><input type="text" id="inv-no" class="input mono" placeholder="2025" style="flex:1;" /><button type="button" class="btn btn-sm" id="btn-inc-inv">+1</button></div>
+                  <div id="inv-no-err" class="err hidden"></div>
+                  <div id="inv-no-dup" class="warn-box hidden"></div>
+                </div>
+                <div class="field">
+                  <label for="inv-customer"><span>Customer *</span><span class="col-hint">Col D</span></label>
+                  <input type="text" id="inv-customer" class="input" placeholder="Short name (e.g. JTI)" />
+                  <div id="cust-ac-list" class="ac-list hidden"></div>
+                  <div id="inv-cust-fuzzy" class="warn-box hidden"></div>
+                  <div id="inv-cust-quick" class="hidden" style="margin-top:2px;"><button type="button" class="btn btn-sm btn-soft" id="btn-quick-save-cust">+ Save new client</button></div>
+                  <div id="inv-cust-err" class="err hidden"></div>
+                </div>
+                <div class="field"><label for="inv-date"><span>Invoice Date</span><span class="col-hint">Col E</span></label><input type="date" id="inv-date" class="input tabular" /></div>
+                <div class="field"><label for="inv-amount"><span>Amount (₱) *</span><span class="col-hint">Col F</span></label><input type="text" inputmode="decimal" id="inv-amount" class="input tabular" placeholder="0.00" style="text-align:right; font-weight:700;" /><div id="inv-amt-err" class="err hidden"></div></div>
+                <div class="field">
+                  <label><span>VAT Status</span><span class="col-hint">Col L</span></label>
+                  <div class="seg seg-full" id="vat-seg">
+                    <button type="button" class="seg-btn active" data-vat="INCLUSIVE">INCLUSIVE</button>
+                    <button type="button" class="seg-btn" data-vat="EXCLUSIVE">EXCLUSIVE</button>
+                    <button type="button" class="seg-btn" data-vat="ZERO RATED">ZERO RATED</button>
+                  </div>
+                  <input type="hidden" id="inv-vat" value="INCLUSIVE" />
+                </div>
+                <div class="field span-2"><label for="inv-remarks"><span>Remarks</span><span class="col-hint">Col M</span></label><input type="text" id="inv-remarks" class="input" placeholder="Optional note" /></div>
+                <div class="field" style="justify-content:flex-end;">
+                  <div style="display:flex; gap:6px;"><button type="submit" class="btn btn-primary" id="btn-inv-submit" style="flex:1;">Queue Invoice</button><button type="button" class="btn" id="btn-inv-reset">Clear</button><button type="button" class="btn btn-danger-soft hidden" id="btn-inv-cancel">Cancel</button></div>
+                </div>
+              </div>
+              <div id="feat-math" class="math-strip hidden">
+                <div class="math-cell"><span class="math-lbl">Before VAT</span><span class="math-val" id="m-before">₱0.00</span></div>
+                <div class="math-cell"><span class="math-lbl" id="m-vat-lbl">VAT (12%)</span><span class="math-val" id="m-vat">₱0.00</span></div>
+                <div class="math-cell"><span class="math-lbl" id="m-ewt-lbl">Est. EWT</span><span class="math-val" id="m-ewt">₱0.00</span></div>
+                <div class="math-cell"><span class="math-lbl">Net Due</span><span class="math-val" id="m-net" style="color:var(--accent-text);">₱0.00</span></div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h3 class="card-title">Queued Invoices</h3><p class="card-sub" id="inv-queue-sub">0 rows ready</p></div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm hidden" id="btn-copy-flagged">Copy Flagged (<span id="flag-count">0</span>)</button>
+              <button class="btn btn-sm btn-primary" id="btn-copy-bf">Copy B–F</button>
+              <button class="btn btn-sm btn-soft" id="btn-copy-lm">Copy L–M</button>
+              <button class="btn btn-sm hidden" id="btn-copy-7col">Copy 7-Col</button>
+              <button class="btn btn-sm" id="btn-export-inv-csv">Export CSV</button>
+              <button class="btn btn-sm btn-danger-soft" id="btn-clear-inv">Clear</button>
+            </div>
+          </div>
+          <div id="feat-paste-inv" class="warn-box hidden" style="margin-bottom:10px;">
+            <span><strong>Paste safely in Invoices:</strong> Copy <strong>B–F</strong> → Col <strong>B</strong>. Copy <strong>L–M</strong> → Col <strong>L</strong>. Skip formula columns <strong>A, G–K, N–Y</strong>.</span>
+          </div>
+          <div id="feat-gap" class="hidden" style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; padding:10px 12px; border-radius:12px; background:var(--canvas); border:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <strong style="font-size:12px;">Gap Check:</strong>
+              <input type="text" id="gap-start" class="input mono" placeholder="From SI#" style="width:110px; padding:5px 8px;" />
+              <input type="text" id="gap-end" class="input mono" placeholder="To SI#" style="width:110px; padding:5px 8px;" />
+              <button type="button" class="btn btn-sm" id="btn-gap-check">Check</button>
+            </div>
+            <span class="hint" id="gap-result">Find skipped or missing invoice numbers.</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th style="width:36px;"></th><th>Invoice</th><th>PO</th><th>Customer</th><th>Date</th><th>VAT</th><th class="num">Amount</th><th>Actions</th></tr></thead>
+              <tbody id="inv-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAYMENTS ==================== -->
+      <section id="view-payments" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="page-head">
+          <h1 class="page-title">Payments <span>Queue</span></h1>
+          <div class="page-actions">
+            <button class="btn" id="btn-open-ledger-csv">Load Open Invoices CSV</button>
+            <button class="btn btn-danger-soft hidden" id="btn-clear-ledger">Clear CSV</button>
+            <input type="file" id="ledger-csv-input" accept=".csv,text/csv" class="hidden" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h3 class="card-title">Multi-Invoice Payment Matcher</h3><p class="card-sub" id="matcher-sub">Checks combinations of open invoices at 0% or 1% EWT.</p></div>
+          </div>
+          <div class="matcher-grid">
+            <div class="field"><label for="match-amount">Deposit / Cheque Amount (₱)</label><input type="text" inputmode="decimal" id="match-amount" class="input tabular" placeholder="79580.86" style="font-weight:700; text-align:right;" /></div>
+            <div class="field"><label for="match-customer">Company Filter</label><input type="text" id="match-customer" class="input" placeholder="All companies..." list="match-cust-list" /><datalist id="match-cust-list"></datalist></div>
+            <div class="field"><label for="match-ewt">EWT Mode</label><select id="match-ewt" class="select"><option value="both">0% or 1% (Auto)</option><option value="0">0% EWT only</option><option value="1">1% EWT only</option></select></div>
+            <button type="button" class="btn btn-primary" id="btn-run-match">Find Invoices</button>
+          </div>
+          <div id="match-results" class="hidden" style="margin-top:12px; display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">Log Payment</h3><span class="card-sub">Payments tab manual columns (B, D, F–H)</span></div>
+          <form id="payment-form" autocomplete="off">
+            <div class="form-grid-3">
+              <div class="field"><label for="pay-inv-no"><span>Invoice No *</span><span class="col-hint">Col B</span></label><input type="text" id="pay-inv-no" class="input mono" placeholder="2025" list="pay-inv-list" /><datalist id="pay-inv-list"></datalist><div id="pay-lookup" class="hint hidden"></div></div>
+              <div class="field"><label for="pay-date"><span>Payment Date</span><span class="col-hint">Col D</span></label><input type="date" id="pay-date" class="input tabular" /></div>
+              <div class="field"><label for="pay-cr"><span>CR Number</span><span class="col-hint">Col G</span></label><input type="text" id="pay-cr" class="input mono" placeholder="CR-00821" /></div>
+              <div class="field">
+                <label><span>Payment Method</span><span class="col-hint">Col F</span></label>
+                <div class="seg seg-full cols-4" id="pay-method-seg">
+                  <button type="button" class="seg-btn active" data-method="Bank Transfer">Bank</button>
+                  <button type="button" class="seg-btn" data-method="Check">Check</button>
+                  <button type="button" class="seg-btn" data-method="Cash">Cash</button>
+                  <button type="button" class="seg-btn" data-method="Online Banking">Online</button>
+                </div>
+                <input type="hidden" id="pay-method" value="Bank Transfer" />
+              </div>
+              <div class="field"><label for="pay-remarks"><span>Remarks</span><span class="col-hint">Col H</span></label><input type="text" id="pay-remarks" class="input" placeholder="Optional note" /></div>
+              <div class="field" style="justify-content:flex-end;">
+                <div style="display:flex; gap:6px;"><button type="submit" class="btn btn-primary" style="flex:1;">Queue Payment</button><button type="button" class="btn btn-soft" id="btn-pay-partial">Partial</button><button type="button" class="btn" id="btn-pay-reset">Clear</button></div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h3 class="card-title">Queued Payments</h3><p class="card-sub" id="pay-queue-sub">0 rows ready</p></div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm btn-primary" id="btn-copy-pay-b">Copy Col B</button>
+              <button class="btn btn-sm btn-soft" id="btn-copy-pay-d">Copy Col D</button>
+              <button class="btn btn-sm btn-soft" id="btn-copy-pay-fh">Copy F–H</button>
+              <button class="btn btn-sm" id="btn-export-pay-csv">Export CSV</button>
+              <button class="btn btn-sm btn-danger-soft" id="btn-clear-pay">Clear</button>
+            </div>
+          </div>
+          <div id="feat-paste-pay" class="warn-box hidden" style="margin-bottom:10px;"><span><strong>Paste safely in Payments:</strong> Paste <strong>Col B</strong>, <strong>Col D</strong>, and <strong>Cols F–H</strong>. Skip formula columns <strong>A, C, E</strong>.</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th style="width:36px;"></th><th>Invoice No</th><th>Date</th><th>Method</th><th>CR No</th><th>Remarks</th><th>Actions</th></tr></thead>
+              <tbody id="pay-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CUSTOMERS ==================== -->
+      <section id="view-customers" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="page-head">
+          <h1 class="page-title">Customers <span>Directory</span></h1>
+          <div class="page-actions">
+            <button class="btn" id="btn-open-import-cust">Import from Sheet</button>
+            <button class="btn" id="btn-export-cust-csv">Export CSV</button>
+          </div>
+        </div>
+        <div class="entry-grid">
+          <div class="card">
+            <div class="card-head"><h3 class="card-title" id="cust-form-title">Add Client</h3></div>
+            <form id="customer-form" autocomplete="off">
+              <div class="form-grid">
+                <div class="field span-2"><label for="cust-name">Short Name (Invoices!D) *</label><input type="text" id="cust-name" class="input" placeholder="e.g. JTI" required /></div>
+                <div class="field"><label for="cust-code">Code</label><input type="text" id="cust-code" class="input mono" placeholder="C0001" /></div>
+                <div class="field"><label for="cust-terms">Credit Terms</label><input type="text" id="cust-terms" class="input" placeholder="30 days" /></div>
+                <div class="field"><label for="cust-vat">Default VAT</label><select id="cust-vat" class="select"><option value="INCLUSIVE">INCLUSIVE</option><option value="EXCLUSIVE">EXCLUSIVE</option><option value="ZERO RATED">ZERO RATED</option></select></div>
+                <div class="field"><label for="cust-ewt">Default EWT %</label><select id="cust-ewt" class="select"><option value="0">0%</option><option value="1" selected>1%</option></select></div>
+              </div>
+              <div style="display:flex; gap:6px; margin-top:12px;"><button type="submit" class="btn btn-primary">Save Client</button><button type="button" class="btn hidden" id="btn-cust-cancel">Cancel</button></div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div><h3 class="card-title">Saved Clients</h3><p class="card-sub" id="cust-count-sub">0 clients</p></div>
+              <input type="search" id="cust-search" class="input" placeholder="Search..." style="width:170px; border-radius:999px; padding:6px 12px;" />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Name</th><th>Code</th><th>VAT</th><th>EWT</th><th>Terms</th><th>Actions</th></tr></thead>
+                <tbody id="cust-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SETTINGS ==================== -->
+      <section id="view-settings" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="page-head">
+          <h1 class="page-title">Defaults <span>&amp; Backup</span></h1>
+          <div class="page-actions">
+            <button class="btn btn-primary" id="btn-backup">Download JSON Backup</button>
+            <button class="btn" id="btn-restore">Restore JSON</button>
+            <input type="file" id="restore-input" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">Defaults</h3></div>
+          <div class="dd-item"><div><div class="dd-name">Google Sheet Date Format</div><div class="dd-desc">NAM-ARMS uses MM/DD/YYYY</div></div><select id="pref-date-fmt" class="select" style="width:140px;"><option value="MM/DD/YYYY">MM/DD/YYYY</option><option value="YYYY-MM-DD">YYYY-MM-DD</option><option value="DD/MM/YYYY">DD/MM/YYYY</option></select></div>
+          <div class="dd-item"><div><div class="dd-name">Default EWT Rate</div><div class="dd-desc">Trading rates: 0% or 1% only</div></div><select id="pref-ewt" class="select" style="width:90px;"><option value="0">0%</option><option value="1">1%</option></select></div>
+          <div class="dd-item" style="border-bottom:none;"><div><div class="dd-name">Quick Navigation Guide</div><div class="dd-desc">Re-open the 4-step first-time walkthrough</div></div><button type="button" class="btn btn-sm" id="btn-replay-guide">Replay Guide</button></div>
+          <div style="margin-top:12px;"><button class="btn btn-sm btn-danger-soft" id="btn-remove-samples">Remove Sample Clients</button></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">8-Tab NAM-ARMS Reference</h3></div>
+          <div class="guide-grid" id="guide-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <div class="float-hint" id="float-hint" role="tooltip" aria-hidden="true"></div>
+
+  <aside class="tour-coach hidden" id="tour-coach" role="dialog" aria-modal="false" aria-labelledby="tour-title">
+    <div class="tour-head" id="tour-drag" title="Drag anywhere">
+      <div style="display:flex; align-items:center; gap:9px;">
+        <span id="tour-title" style="font-size:12.5px; font-weight:700;">Quick Guide</span>
+        <div class="tour-dots" id="tour-dots"></div>
+      </div>
+      <button class="btn btn-sm btn-icon" id="tour-x" aria-label="Close guide" style="width:24px; height:24px; min-height:24px;">✕</button>
+    </div>
+    <div class="tour-body" id="tour-body"></div>
+    <div class="tour-foot">
+      <button class="btn btn-sm" id="tour-skip">Dismiss</button>
+      <div style="display:flex; gap:5px;">
+        <button class="btn btn-sm hidden" id="tour-back">Back</button>
+        <button class="btn btn-sm btn-primary" id="tour-next">Next</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="modal-backdrop hidden" id="confirm-modal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head"><h3 id="confirm-title">Confirm</h3><button class="btn btn-sm btn-icon" id="confirm-x">✕</button></div>
+      <div class="modal-body" id="confirm-body"></div>
+      <div class="modal-foot"><button class="btn btn-sm" id="confirm-cancel">Cancel</button><button class="btn btn-sm btn-primary" id="confirm-ok">Confirm</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="import-modal" role="dialog" aria-modal="true">
+    <div class="modal wide">
+      <div class="modal-head"><h3>Import Customers from Sheet</h3><button class="btn btn-sm btn-icon" id="import-x">✕</button></div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:8px;">
+        <p style="margin:0;">Copy rows from your <strong>Customers</strong> tab and paste below (Code, Name, EWT, VAT, Terms).</p>
+        <textarea id="import-text" class="textarea mono" rows="6" placeholder="C0001	JTI	1%	ZERO RATED	30 days&#10;C0002	ACME	1%	INCLUSIVE	30 days"></textarea>
+        <span class="hint" id="import-count">0 rows detected</span>
+      </div>
+      <div class="modal-foot"><button class="btn btn-sm" id="import-cancel">Cancel</button><button class="btn btn-sm btn-primary" id="import-apply">Import</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="web-csv-modal" role="dialog" aria-modal="true">
+    <div class="modal wide">
+      <div class="modal-head"><h3>Import Web System CSV</h3><button class="btn btn-sm btn-icon" id="wcsv-x">✕</button></div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="form-grid">
+          <div class="field"><label for="wcsv-si">Invoice / SI # Column *</label><select id="wcsv-si" class="select"></select></div>
+          <div class="field"><label for="wcsv-po">PO Number Column</label><select id="wcsv-po" class="select"></select></div>
+          <div class="field"><label for="wcsv-cust">Customer / Company</label><select id="wcsv-cust" class="select"></select></div>
+          <div class="field"><label for="wcsv-date">Date Column</label><select id="wcsv-date" class="select"></select></div>
+          <div class="field"><label for="wcsv-amt">Selling Amount / Line Total *</label><select id="wcsv-amt" class="select"></select></div>
+          <div class="field"><label for="wcsv-qty">Qty Column (if Unit Price)</label><select id="wcsv-qty" class="select"></select></div>
+          <div class="field"><label for="wcsv-vat">VAT Status Column</label><select id="wcsv-vat" class="select"></select></div>
+          <div class="field"><label for="wcsv-status">Payment Status Column</label><select id="wcsv-status" class="select"></select></div>
+        </div>
+        <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12px;">
+          <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="wcsv-multiply" /> Multiply Amount × Qty</label>
+          <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="wcsv-skip-paid" checked /> Skip Paid / Collected</label>
+          <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="wcsv-skip-dup" checked /> Skip SI# in queue</label>
+        </div>
+        <div class="warn-box">Date check: verify <strong>Col E</strong> uses the <strong>Sales Invoice (paper) date</strong>, not the web system date.</div>
+        <div class="hint" id="wcsv-summary" style="font-weight:600; color:var(--text);"></div>
+        <div class="table-wrap" style="max-height:190px; border:1px solid var(--border); border-radius:12px;">
+          <table><thead><tr><th>SI #</th><th>PO</th><th>Customer</th><th>Date</th><th>Items</th><th>VAT</th><th class="num">Total Gross</th></tr></thead><tbody id="wcsv-tbody"></tbody></table>
+        </div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-sm" id="wcsv-cancel">Cancel</button><button class="btn btn-sm btn-primary" id="wcsv-import">Queue Grouped Invoices</button></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+
+      const KEYS = { inv:"nam_arms_invoice_queue_v1", pay:"nam_arms_payment_queue_v1", cust:"nam_arms_customers_v1", cfg:"nam_arms_settings_v2", ledger:"nam_arms_open_ledger_v1", csvMap:"nam_arms_csv_map_v1" };
+      const DEFAULT_CFG = { theme:"light", exportDateFmt:"MM/DD/YYYY", defaultEwt:1, keepDate:true, keepCustomer:false, verifiedOnly:false, tallyTarget:"", matchTolerance:1.5, density:1, seenGuide:false, showHints:true, showPhotoViewer:false, showMathStrip:false, showPasteGuides:false, showGapCheck:false, showStickyToggles:false, showFlagTool:false, show7ColCopy:false, showOcrBox:false };
+      const SAMPLE_CUSTOMERS = [
+        { id:"sample-1", code:"C0001", name:"ACME", vatStatus:"INCLUSIVE", ewtRate:1, terms:"30 days", isSample:true },
+        { id:"sample-2", code:"C0002", name:"GLOB", vatStatus:"ZERO RATED", ewtRate:0, terms:"15 days", isSample:true },
+        { id:"sample-3", code:"C0003", name:"MTR", vatStatus:"EXCLUSIVE", ewtRate:1, terms:"45 days", isSample:true }
+      ];
+      const SHEET_GUIDE = [
+        { name:"1. Payment Entry", info:"Type Invoice No. in B4 to check customer, due date, amount, status, and balance." },
+        { name:"2. Dashboard", info:"Executive AR totals, aging buckets (Current, 1–30, 31–60, 61–90, 90+), and dues." },
+        { name:"3. Customers", info:"Code (A), Short Name (B), EWT (C), VAT (D), Status (E), Credit Terms (Q)." },
+        { name:"4. Invoices", info:"Safe manual cols: B–F & L–M. Skip formulas: A, G–K, N–Y." },
+        { name:"5. Payments", info:"Safe manual cols: B (SI#), D (Date), F–H (Method, CR, Remarks). Skip A, C, E." },
+        { name:"6. Customer Statement", info:"Filtered running invoice ledger for one client." },
+        { name:"7. SOA (1-page)", info:"Filter B8 (Customer) & B9:C9 (MMM-YYYY). Up to 32 rows (19–50). 2 signatories." },
+        { name:"8. 2page SOA", info:"Same layout as SOA (B8, B9:C9). Up to 90 rows (19–108). 2 signatories." }
+      ];
+      const load = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } };
+      const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+      const state = { view:"dashboard", chartMode:"amounts", invoices:load(KEYS.inv,[]), payments:load(KEYS.pay,[]), customers:load(KEYS.cust,null), openLedger:load(KEYS.ledger,[]), cfg:{...DEFAULT_CFG,...load(KEYS.cfg,{})}, editingInvId:null, editingCustId:null, photos:[], photoIdx:-1, zoom:1, rot:0 };
+      if (!Array.isArray(state.customers)) { state.customers = SAMPLE_CUSTOMERS.map(c => ({...c})); save(KEYS.cust, state.customers); }
+
+      const uid = (p) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`;
+      const esc = (s) => String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      const r2 = (n) => Math.round((Number(n)+Number.EPSILON)*100)/100;
+      const parseAmt = (v) => { const n = Number(String(v??"").replace(/[₱,\s]/g,"")); return Number.isFinite(n)?n:0; };
+      const php = (n) => "₱"+(Number(n)||0).toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
+      const plain = (n) => (Number(n)||0).toFixed(2);
+      const tsvCell = (v) => String(v??"").replace(/[\t\r\n]+/g," ").trim();
+      const csvCell = (v) => { const s = String(v??""); return /[",\r\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
+      const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+      const fmtDate = (iso) => { if (!iso||!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso||""; const [y,m,d]=iso.split("-"); return state.cfg.exportDateFmt==="YYYY-MM-DD"?`${y}-${m}-${d}`:(state.cfg.exportDateFmt==="DD/MM/YYYY"?`${d}/${m}/${y}`:`${m}/${d}/${y}`); };
+      const calcMath = (amount, vatStatus, ewtRate) => {
+        const amt=Math.max(0,Number(amount)||0), rate=Math.max(0,Number(ewtRate??state.cfg.defaultEwt)||0)/100, v=String(vatStatus||"").toUpperCase();
+        const inc=v==="INCLUSIVE"||v==="VAT INCLUSIVE", exc=v==="EXCLUSIVE"||v==="VAT EXCLUSIVE";
+        const before=inc?amt/1.12:amt, vat=inc?(amt-before):(exc?before*0.12:0), ewt=before*rate;
+        return { gross:r2(amt), before:r2(before), vat:r2(vat), ewt:r2(ewt), net:r2(before+vat-ewt) };
+      };
+      const findCust = (q) => { const l=String(q||"").trim().toLowerCase(); return l?state.customers.find(c=>(c.name||"").toLowerCase()===l||(c.code||"").toLowerCase()===l)||null:null; };
+      const toast = (msg, kind="") => { const el=document.createElement("div"); el.className=`toast ${kind}`; el.textContent=msg; $("toast-wrap").appendChild(el); setTimeout(()=>el.remove(),2400); };
+      async function copyText(text, msg) { try { if (window.AndroidBridge?.copy) { window.AndroidBridge.copy(String(text)); toast(msg,"ok"); return true; } if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text); else { const ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.left="-9999px"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); } toast(msg,"ok"); return true; } catch { toast("Clipboard blocked — use Export CSV.","warn"); return false; } }
+      function download(name, text, mime="text/csv;charset=utf-8") { const out=mime.startsWith("text/csv")?"\uFEFF"+text:text; if (window.AndroidBridge?.saveFile) { window.AndroidBridge.saveFile(name, out, mime); return; } const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([out],{type:mime})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+
+      let confirmRes = null;
+      const askConfirm = (t, b, ok="Confirm") => { $("confirm-title").textContent=t; $("confirm-body").textContent=b; $("confirm-ok").textContent=ok; $("confirm-modal").classList.remove("hidden"); return new Promise(r=>confirmRes=r); };
+      const endConfirm = (v) => { $("confirm-modal").classList.add("hidden"); if (confirmRes) { const r=confirmRes; confirmRes=null; r(v); } };
+      $("confirm-ok").onclick=()=>endConfirm(true); $("confirm-cancel").onclick=()=>endConfirm(false); $("confirm-x").onclick=()=>endConfirm(false);
+
+      let themeTimer = null;
+      function applyTheme(animate = false) {
+        const dark = state.cfg.theme === "dark";
+        if (animate) {
+          document.documentElement.classList.add("theme-switching");
+          clearTimeout(themeTimer);
+          themeTimer = setTimeout(() => document.documentElement.classList.remove("theme-switching"), 240);
+        }
+        document.documentElement.setAttribute("data-theme", dark?"dark":"light");
+        try { window.AndroidBridge?.setTheme?.(dark); } catch {}
+        $("btn-theme").innerHTML = dark
+          ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41 1.41M19.07 4.93l1.41 1.41"></path></svg>`
+          : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+      }
+      function moveNavGlider(animate = true) {
+        const nav = document.querySelector(".top-nav"), glider = $("nav-pill-glider"), active = nav?.querySelector(".top-nav-btn.active");
+        if (!nav || !glider) return;
+        if (!active) { glider.style.opacity = "0"; return; }
+        if (!animate) nav.classList.add("no-glide");
+        else nav.classList.remove("no-glide");
+        glider.style.top = active.offsetTop + "px";
+        glider.style.bottom = "auto";
+        glider.style.height = active.offsetHeight + "px";
+        glider.style.width = active.offsetWidth + "px";
+        glider.style.transform = `translateX(${active.offsetLeft}px)`;
+        glider.style.opacity = "1";
+        if (!animate) requestAnimationFrame(() => nav.classList.remove("no-glide"));
+      }
+      let viewRaf = null;
+      function switchView(v, animate = true) {
+        const changed = v !== state.view;
+        state.view = v;
+        document.querySelectorAll(".top-nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view===v));
+        if (v==="dashboard") renderDashboard();
+        if (v==="invoices") { applyPrefs(); renderInvoices(); }
+        if (v==="payments") { applyPrefs(); refreshPayList(); refreshMatcherMeta(); renderPayments(); }
+        if (v==="customers") renderCustomers();
+        if (v==="settings") renderSettings();
+        if (tourOpen) { const s = TOUR_STEPS[tourIdx]; if (s.view && s.view !== v) clearTourHighlight(); }
+        ["dashboard","invoices","payments","customers","settings"].forEach(n => {
+          const el = $("view-"+n);
+          el.classList.toggle("hidden", n!==v);
+          if (n!==v) el.classList.remove("view-enter");
+        });
+        if (animate && changed) {
+          const target = $("view-"+v);
+          target.classList.add("view-enter");
+          cancelAnimationFrame(viewRaf);
+          viewRaf = requestAnimationFrame(() => requestAnimationFrame(() => target.classList.remove("view-enter")));
+        }
+        moveNavGlider(animate && changed);
+      }
+      window.addEventListener("resize", () => { moveNavGlider(false); positionTour(); });
+      if (window.ResizeObserver) {
+        const navEl = document.querySelector(".top-nav");
+        if (navEl) new ResizeObserver(() => moveNavGlider(false)).observe(navEl);
+      }
+      document.fonts?.ready?.then(() => moveNavGlider(false));
+      document.querySelectorAll(".top-nav-btn").forEach(b => b.onclick = () => switchView(b.dataset.view));
+      document.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => switchView(b.dataset.jump));
+      $("btn-theme").onclick = () => { state.cfg.theme = state.cfg.theme==="dark"?"light":"dark"; save(KEYS.cfg, state.cfg); applyTheme(true); };
+
+      function applyPrefs() {
+        const c = state.cfg;
+        $("card-photo").classList.toggle("hidden", !c.showPhotoViewer);
+        $("card-inv-form").style.gridColumn = c.showPhotoViewer ? "" : "1 / -1";
+        $("feat-math").classList.toggle("hidden", !c.showMathStrip);
+        $("feat-paste-inv").classList.toggle("hidden", !c.showPasteGuides);
+        $("feat-paste-pay").classList.toggle("hidden", !c.showPasteGuides);
+        $("feat-gap").classList.toggle("hidden", !c.showGapCheck);
+        $("feat-sticky").classList.toggle("hidden", !c.showStickyToggles);
+        $("btn-copy-7col").classList.toggle("hidden", !c.show7ColCopy);
+        $("feat-ocr").classList.toggle("hidden", !c.showOcrBox);
+        $("opt-keep-date").checked = c.keepDate !== false;
+        $("opt-keep-cust").checked = Boolean(c.keepCustomer);
+        $("pref-date-fmt").value = c.exportDateFmt;
+        $("pref-ewt").value = String(c.defaultEwt??1);
+        document.querySelectorAll("input[data-pref]").forEach(el => el.checked = Boolean(c[el.dataset.pref]));
+        const tol = Number(c.matchTolerance??1.5); $("range-tol").value=tol; $("val-tol").textContent="₱"+tol.toFixed(2);
+        const dMap=["compact","normal","spacious"], dLbl=["Compact","Normal","Spacious"], d=Math.min(2,Math.max(0,Number(c.density??1)));
+        document.documentElement.setAttribute("data-density", dMap[d]); $("range-density").value=d; $("val-density").textContent=dLbl[d];
+      }
+
+      const toggleMenu = (f) => { const m=$("tools-menu"), open=typeof f==="boolean"?f:m.classList.contains("hidden"); m.classList.toggle("hidden",!open); $("btn-tools").setAttribute("aria-expanded",String(open)); if (open) { const fh=$("float-hint"); if (fh) fh.classList.remove("show"); } };
+      $("btn-tools").onclick=(e)=>{e.stopPropagation();toggleMenu();};
+      $("tools-menu").onclick=(e)=>e.stopPropagation();
+      document.addEventListener("click",()=>toggleMenu(false));
+      document.querySelectorAll("input[data-pref]").forEach(el=>el.onchange=()=>{state.cfg[el.dataset.pref]=el.checked;save(KEYS.cfg,state.cfg);applyPrefs();renderInvoices();});
+      $("range-tol").oninput=(e)=>{state.cfg.matchTolerance=Number(e.target.value);save(KEYS.cfg,state.cfg);applyPrefs();};
+      $("range-density").oninput=(e)=>{state.cfg.density=Number(e.target.value);save(KEYS.cfg,state.cfg);applyPrefs();};
+      $("btn-menu-all").onclick=()=>{["showPhotoViewer","showMathStrip","showPasteGuides","showGapCheck","showStickyToggles","showFlagTool","show7ColCopy","showOcrBox"].forEach(k=>state.cfg[k]=true);save(KEYS.cfg,state.cfg);applyPrefs();renderInvoices();toast("All tools enabled.","ok");};
+      $("btn-menu-reset").onclick=()=>{["showPhotoViewer","showMathStrip","showPasteGuides","showGapCheck","showStickyToggles","showFlagTool","show7ColCopy","showOcrBox"].forEach(k=>state.cfg[k]=false);save(KEYS.cfg,state.cfg);applyPrefs();renderInvoices();toast("Minimal mode active.","ok");};
+      $("btn-menu-settings").onclick=()=>{toggleMenu(false);switchView("settings");};
+
+      const updateCounts = () => { const ic=String(state.invoices.length), pc=String(state.payments.length); const ch=$("nav-inv-count").textContent!==ic||$("nav-pay-count").textContent!==pc; $("nav-inv-count").textContent=ic; $("nav-pay-count").textContent=pc; if (ch) moveNavGlider(false); };
+
+      function renderDashboard() {
+        updateCounts();
+        $("dash-date").textContent = new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+        let gross=0,before=0,vat=0,ewt=0,net=0,ver=0,vInc=0,vExc=0,vZero=0;
+        for (const r of state.invoices) {
+          const m = calcMath(r.amount, r.vatStatus, r.ewtRate);
+          gross+=m.gross; before+=m.before; vat+=m.vat; ewt+=m.ewt; net+=m.net;
+          if (r.verified) ver++;
+          const vs=String(r.vatStatus||"").toUpperCase();
+          if (vs==="ZERO RATED") vZero+=m.gross; else if (vs==="EXCLUSIVE") vExc+=m.gross; else vInc+=m.gross;
+        }
+        $("dash-gross").textContent=php(gross); $("dash-net").textContent=php(net);
+        $("dash-inv-count").textContent=`${state.invoices.length} invoice${state.invoices.length===1?"":"s"}`;
+        $("dash-ver-lbl").textContent=`${ver} verified`; $("dash-ewt-lbl").textContent=`EWT ${php(ewt)}`;
+        $("dash-vat-pill").textContent=`VAT ${php(vat)}`;
+        $("dash-pay-count").textContent=state.payments.length;
+        $("dash-pay-ver").textContent=`${state.payments.filter(p=>p.verified).length} verified`;
+
+        $("dash-tally-input").value = state.cfg.tallyTarget || "";
+        const tp = $("dash-tally-pill");
+        if (!state.cfg.tallyTarget) { tp.className="pill pill-gray"; tp.textContent="Not set"; }
+        else { const diff=r2(gross-parseAmt(state.cfg.tallyTarget)); tp.className=Math.abs(diff)<0.005?"pill pill-green":"pill pill-amber"; tp.textContent=Math.abs(diff)<0.005?"Balanced":`${diff>0?"+":"−"}${php(Math.abs(diff))}`; }
+
+        const bars = state.chartMode==="vat"
+          ? [{lbl:"INCL",val:vInc},{lbl:"EXCL",val:vExc},{lbl:"ZERO",val:vZero},{lbl:"VAT",val:vat},{lbl:"EWT",val:ewt}]
+          : [{lbl:"Gross",val:gross},{lbl:"Before",val:before},{lbl:"VAT",val:vat},{lbl:"EWT",val:ewt},{lbl:"Net",val:net}];
+        const maxV=Math.max(...bars.map(b=>b.val),1), lead=bars.reduce((bi,b,i,a)=>b.val>a[bi].val?i:bi,0);
+        $("dash-chart-box").innerHTML = bars.map((b,i)=>{
+          const h=b.val>0?Math.max(18,Math.round((b.val/maxV)*132)):14, sh=b.val>=1000?(b.val/1000).toFixed(1)+"k":b.val.toFixed(0);
+          return `<div class="bar-col"><span class="bar-val">${b.val>0?sh:"0"}</span><div class="bar-pill ${i===lead&&b.val>0?"lead":""}" style="height:${h}px;" title="${esc(b.lbl)}: ${php(b.val)}"></div><span class="bar-lbl">${esc(b.lbl)}</span></div>`;
+        }).join("");
+
+        $("dash-cust-sub").textContent=`${state.customers.length} in local autocomplete`;
+        const shown=state.customers.slice(0,4), extra=state.customers.length-shown.length;
+        $("dash-avatars").innerHTML = shown.map(c=>`<div class="mini-av" title="${esc(c.name||c.code)}">${esc((c.name||c.code||"?")[0].toUpperCase())}</div>`).join("")+(extra>0?`<div class="mini-av more">+${extra}</div>`:"");
+
+        const recent=[...state.invoices].reverse().slice(0,5);
+        $("dash-recent-tbody").innerHTML = recent.length ? recent.map(r=>{
+          const p=r.flagged?`<span class="pill pill-amber"><span class="status-dot" style="background:var(--amber);"></span>Flagged</span>`:(r.verified?`<span class="pill pill-green"><span class="status-dot" style="background:var(--accent);"></span>Verified</span>`:`<span class="pill pill-gray"><span class="status-dot" style="background:var(--text-muted);"></span>Pending</span>`);
+          return `<tr><td style="font-weight:600; max-width:200px; overflow:hidden; text-overflow:ellipsis;" title="${esc(r.customer)}">${esc(r.customer)}</td><td class="mono">${esc(r.invoiceNo)}</td><td class="tabular">${esc(fmtDate(r.invoiceDate))}</td><td>${p}</td><td class="num" style="font-weight:600;">${php(r.amount)}</td></tr>`;
+        }).join("") : `<tr><td colspan="5" class="empty-row">No invoices queued yet. Click <strong>+ New Invoice</strong> to begin.</td></tr>`;
+      }
+      document.querySelectorAll("#dash-chart-mode .seg-btn").forEach(b=>b.onclick=()=>{state.chartMode=b.dataset.mode;document.querySelectorAll("#dash-chart-mode .seg-btn").forEach(x=>x.classList.toggle("active",x===b));renderDashboard();});
+      $("dash-tally-input").oninput=(e)=>{state.cfg.tallyTarget=e.target.value;save(KEYS.cfg,state.cfg);renderDashboard();};
+      $("btn-dash-bf").onclick=()=>copyInvBatch("bf"); $("btn-dash-lm").onclick=()=>copyInvBatch("lm");
+      $("btn-dash-sales-summary").onclick=()=>{
+        if (!state.invoices.length&&!state.payments.length) { toast("No queued items yet.","warn"); return; }
+        let tg=0,tn=0; const map=new Map();
+        state.invoices.forEach(r=>{const m=calcMath(r.amount,r.vatStatus,r.ewtRate);tg+=m.gross;tn+=m.net;const e=map.get(r.customer)||{n:0,g:0,net:0,sis:[]};e.n++;e.g+=m.gross;e.net+=m.net;e.sis.push(r.invoiceNo);map.set(r.customer,e);});
+        const lines=[`NAM-ARMS Update (${fmtDate(todayISO())})`,`Queued: ${state.invoices.length} SI | Gross ${php(tg)} | Est. Net ${php(tn)}`,...Array.from(map.entries()).map(([c,d])=>`- ${c}: ${d.n} SI (${d.sis.join(", ")}) — Gross ${php(d.g)} / Net ${php(d.net)}`)];
+        const fl=state.invoices.filter(r=>r.flagged); if (fl.length) { lines.push("",`Flagged (${fl.length}):`); fl.forEach(f=>lines.push(`- SI ${f.invoiceNo} | ${f.customer} | ${php(f.amount)}`)); }
+        if (state.payments.length) lines.push("",`Queued Payments: ${state.payments.length}`);
+        copyText(lines.join("\n"),"Copied Sales summary.");
+      };
+
+      /* Photo Viewer */
+      function renderViewer() {
+        const has=state.photos.length>0&&state.photoIdx>=0;
+        $("viewer-empty").classList.toggle("hidden",has); $("viewer-img").classList.toggle("hidden",!has);
+        ["btn-zoom-in","btn-zoom-out","btn-rotate","btn-remove-photo"].forEach(id=>$(id).disabled=!has);
+        if (has) { $("viewer-img").src=state.photos[state.photoIdx].url; $("photo-name").textContent=state.photos[state.photoIdx].name; $("photo-counter").textContent=`${state.photoIdx+1} / ${state.photos.length}`; $("btn-prev-photo").disabled=state.photoIdx<=0; $("btn-next-photo").disabled=state.photoIdx>=state.photos.length-1; $("viewer-img").style.transform=`scale(${state.zoom}) rotate(${state.rot}deg)`; }
+        else { $("viewer-img").removeAttribute("src"); $("photo-name").textContent="In-memory only"; $("photo-counter").textContent="No photos"; $("btn-prev-photo").disabled=true; $("btn-next-photo").disabled=true; }
+      }
+      const loadFiles=(list)=>Array.from(list||[]).filter(f=>f.type.startsWith("image/")).forEach(f=>{const r=new FileReader();r.onload=()=>{state.photos.push({name:f.name,url:r.result});state.photoIdx=state.photos.length-1;state.zoom=1;state.rot=0;renderViewer();};r.readAsDataURL(f);});
+      $("btn-pick-photo").onclick=()=>$("file-input").click(); $("btn-add-photo").onclick=()=>$("file-input").click();
+      $("file-input").onchange=(e)=>{loadFiles(e.target.files);e.target.value="";};
+      $("btn-zoom-in").onclick=()=>{state.zoom=Math.min(3,+(state.zoom+0.25).toFixed(2));renderViewer();};
+      $("btn-zoom-out").onclick=()=>{state.zoom=Math.max(0.5,+(state.zoom-0.25).toFixed(2));renderViewer();};
+      $("btn-rotate").onclick=()=>{state.rot=(state.rot+90)%360;renderViewer();};
+      $("btn-remove-photo").onclick=()=>{if(state.photoIdx>=0){state.photos.splice(state.photoIdx,1);state.photoIdx=state.photos.length-1;state.zoom=1;state.rot=0;renderViewer();}};
+      $("btn-prev-photo").onclick=()=>{if(state.photoIdx>0){state.photoIdx--;state.zoom=1;state.rot=0;renderViewer();}};
+      $("btn-next-photo").onclick=()=>{if(state.photoIdx<state.photos.length-1){state.photoIdx++;state.zoom=1;state.rot=0;renderViewer();}};
+      const stg=$("viewer-stage"); stg.ondragover=(e)=>{e.preventDefault();stg.classList.add("dragover");}; stg.ondragleave=()=>stg.classList.remove("dragover"); stg.ondrop=(e)=>{e.preventDefault();stg.classList.remove("dragover");loadFiles(e.dataTransfer.files);};
+
+      $("btn-ocr-parse").onclick=()=>{const t=$("ocr-raw").value,po=t.match(/\b(?:P\.?\s*O\.?|Purchase\s*Order)\s*(?:NO\.?|#|:)?\s*([A-Z0-9][A-Z0-9\-]{2,})/i),si=t.match(/\b(?:S\.?\s*I\.?|INVOICE|INV\.?)\s*(?:NO\.?|#|:)?\s*([A-Z0-9][A-Z0-9\-]{1,})/i),amts=[...t.matchAll(/([1-9]\d{0,2}(?:,\d{3})*(?:\.\d{2})|\d{4,}(?:\.\d{2}))/g)].map(m=>parseAmt(m[1])).filter(n=>n>0&&n<100000000),up=t.toUpperCase();if(po)$("inv-po").value=po[1];if(si)$("inv-no").value=si[1];if(amts.length)$("inv-amount").value=Math.max(...amts).toFixed(2);if(/ZERO[\s\-]?RATED/.test(up))setVat("ZERO RATED");else if(/EXCLUSIVE/.test(up))setVat("EXCLUSIVE");else if(/INCLUSIVE/.test(up))setVat("INCLUSIVE");updateInvHelpers();toast("Extracted — verify every digit.","ok");};
+
+      /* Invoices */
+      function setVat(v) { const c=["INCLUSIVE","EXCLUSIVE","ZERO RATED"].includes(v)?v:"INCLUSIVE"; $("inv-vat").value=c; document.querySelectorAll("#vat-seg .seg-btn").forEach(b=>b.classList.toggle("active",b.dataset.vat===c)); updateInvHelpers(); }
+      document.querySelectorAll("#vat-seg .seg-btn").forEach(b=>b.onclick=()=>setVat(b.dataset.vat));
+      const editDist=(a,b)=>{const dp=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));for(let i=0;i<=a.length;i++)dp[i][0]=i;for(let j=0;j<=b.length;j++)dp[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]:1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);return dp[a.length][b.length];};
+      function updateInvHelpers() {
+        const si=$("inv-no").value.trim().toLowerCase(), dup=si?state.invoices.find(r=>r.id!==state.editingInvId&&String(r.invoiceNo).toLowerCase()===si):null;
+        if (dup) { $("inv-no-dup").textContent=`Duplicate SI queued (${dup.customer}, ${php(dup.amount)}).`; $("inv-no-dup").classList.remove("hidden"); $("inv-no").classList.add("warn"); } else { $("inv-no-dup").classList.add("hidden"); $("inv-no").classList.remove("warn"); }
+        const cv=$("inv-customer").value.trim(), ex=findCust(cv); $("inv-cust-quick").classList.toggle("hidden",!cv||Boolean(ex));
+        if (cv&&!ex) {
+          let best=null,bd=Infinity; for (const c of state.customers) { const nm=(c.name||c.code||"").trim(), d=editDist(cv.toLowerCase(),nm.toLowerCase()), sub=cv.length>=3&&(nm.toLowerCase().includes(cv.toLowerCase())||cv.toLowerCase().includes(nm.toLowerCase())); if((sub||d<=2)&&d<bd){bd=d;best=nm;} }
+          if (best) { $("inv-cust-fuzzy").innerHTML=`<span>Did you mean <strong>${esc(best)}</strong>?</span><button type="button" class="btn btn-sm" id="btn-use-fuzzy">Use</button>`; $("inv-cust-fuzzy").classList.remove("hidden"); $("btn-use-fuzzy").onclick=()=>{$("inv-customer").value=best;const mc=findCust(best);if(mc)setVat(mc.vatStatus);updateInvHelpers();}; } else $("inv-cust-fuzzy").classList.add("hidden");
+        } else $("inv-cust-fuzzy").classList.add("hidden");
+        const rate=ex?(ex.ewtRate??state.cfg.defaultEwt):state.cfg.defaultEwt, m=calcMath(parseAmt($("inv-amount").value),$("inv-vat").value,rate);
+        $("m-before").textContent=php(m.before); $("m-vat-lbl").textContent=$("inv-vat").value==="ZERO RATED"?"VAT (0%)":"VAT (12%)"; $("m-vat").textContent=php(m.vat); $("m-ewt-lbl").textContent=`Est. EWT (${rate}%)`; $("m-ewt").textContent=php(m.ewt); $("m-net").textContent=php(m.net);
+      }
+      ["inv-no","inv-amount"].forEach(id=>$(id).addEventListener("input",()=>{$(id).classList.remove("invalid");$("inv-no-err").classList.add("hidden");$("inv-amt-err").classList.add("hidden");updateInvHelpers();}));
+      $("inv-customer").addEventListener("input",()=>{$("inv-customer").classList.remove("invalid");$("inv-cust-err").classList.add("hidden");const q=$("inv-customer").value.trim().toLowerCase(),ms=state.customers.filter(c=>!q||(c.name||"").toLowerCase().includes(q)||(c.code||"").toLowerCase().includes(q)).slice(0,8),box=$("cust-ac-list");if(ms.length){box.innerHTML=ms.map(c=>`<div class="ac-item" data-nm="${esc(c.name||c.code)}"><strong>${esc(c.name||c.code)}</strong><span class="pill pill-gray">${esc(c.vatStatus)}</span></div>`).join("");box.classList.remove("hidden");box.querySelectorAll(".ac-item").forEach(el=>el.onmousedown=(e)=>{e.preventDefault();$("inv-customer").value=el.dataset.nm;const mc=findCust(el.dataset.nm);if(mc)setVat(mc.vatStatus);box.classList.add("hidden");updateInvHelpers();$("inv-date").focus();});}else box.classList.add("hidden");updateInvHelpers();});
+      $("inv-customer").addEventListener("blur",()=>setTimeout(()=>$("cust-ac-list").classList.add("hidden"),120));
+      $("btn-quick-save-cust").onclick=()=>{const n=$("inv-customer").value.trim();if(!n||findCust(n))return;state.customers.push({id:uid("c"),code:"C"+String(state.customers.length+1).padStart(4,"0"),name:n,vatStatus:$("inv-vat").value,ewtRate:Number(state.cfg.defaultEwt)||0,terms:"",isSample:false});save(KEYS.cust,state.customers);updateInvHelpers();renderCustomers();toast(`Saved "${n}".`,"ok");};
+      $("btn-inc-inv").onclick=()=>{const src=$("inv-no").value.trim()||(state.invoices[state.invoices.length-1]?.invoiceNo||""),m=src.match(/^(.*?)(\d+)$/);if(m){$("inv-no").value=m[1]+String(parseInt(m[2],10)+1).padStart(m[2].length,"0");updateInvHelpers();}};
+      function resetInvForm(sticky=false){const kd=sticky&&state.cfg.keepDate,kc=sticky&&state.cfg.keepCustomer,d=$("inv-date").value,cu=$("inv-customer").value,va=$("inv-vat").value;state.editingInvId=null;$("inv-form-title").textContent="New Invoice";$("btn-inv-submit").textContent="Queue Invoice";$("btn-inv-cancel").classList.add("hidden");$("inv-po").value="";$("inv-no").value="";$("inv-amount").value="";$("inv-remarks").value="";$("inv-date").value=kd&&d?d:todayISO();if(kc&&cu){$("inv-customer").value=cu;setVat(va);}else{$("inv-customer").value="";setVat("INCLUSIVE");}["inv-no","inv-customer","inv-amount"].forEach(id=>$(id).classList.remove("invalid","warn"));["inv-no-err","inv-cust-err","inv-amt-err","inv-no-dup","inv-cust-fuzzy","inv-cust-quick"].forEach(id=>$(id).classList.add("hidden"));updateInvHelpers();}
+      $("btn-inv-reset").onclick=()=>resetInvForm(false); $("btn-inv-cancel").onclick=()=>resetInvForm(false);
+      $("opt-keep-date").onchange=(e)=>{state.cfg.keepDate=e.target.checked;save(KEYS.cfg,state.cfg);}; $("opt-keep-cust").onchange=(e)=>{state.cfg.keepCustomer=e.target.checked;save(KEYS.cfg,state.cfg);};
+      $("invoice-form").onsubmit=(e)=>{e.preventDefault();const poNumber=$("inv-po").value.trim(),invoiceNo=$("inv-no").value.trim(),customer=$("inv-customer").value.trim(),invoiceDate=$("inv-date").value||todayISO(),amount=parseAmt($("inv-amount").value),vatStatus=$("inv-vat").value,remarks=$("inv-remarks").value.trim(),mc=findCust(customer),ewtRate=mc?(mc.ewtRate??state.cfg.defaultEwt):state.cfg.defaultEwt;let ok=true;if(!invoiceNo){$("inv-no").classList.add("invalid");$("inv-no-err").textContent="Required";$("inv-no-err").classList.remove("hidden");ok=false;}if(!customer){$("inv-customer").classList.add("invalid");$("inv-cust-err").textContent="Required";$("inv-cust-err").classList.remove("hidden");ok=false;}if(!(amount>0)){$("inv-amount").classList.add("invalid");$("inv-amt-err").textContent="Enter amount > 0";$("inv-amt-err").classList.remove("hidden");ok=false;}if(!ok)return;if(state.editingInvId){const i=state.invoices.findIndex(r=>r.id===state.editingInvId);if(i>=0)state.invoices[i]={...state.invoices[i],poNumber,invoiceNo,customer,invoiceDate,amount,vatStatus,ewtRate,remarks};toast(`Updated SI ${invoiceNo}.`,"ok");}else{state.invoices.push({id:uid("inv"),poNumber,invoiceNo,customer,invoiceDate,amount,vatStatus,ewtRate,remarks,verified:false,flagged:false,copiedBF:false,copiedLM:false});toast(`Queued SI ${invoiceNo}.`,"ok");}save(KEYS.inv,state.invoices);resetInvForm(true);renderInvoices();updateCounts();$("inv-po").focus();};
+
+      const getInvRows=()=>state.cfg.verifiedOnly?state.invoices.filter(r=>r.verified):state.invoices;
+      const invBF=(r)=>[r.poNumber,r.invoiceNo,r.customer,fmtDate(r.invoiceDate),plain(r.amount)].map(tsvCell).join("\t");
+      const invLM=(r)=>[r.vatStatus,r.remarks].map(tsvCell).join("\t");
+      const inv7=(r)=>[r.poNumber,r.invoiceNo,r.customer,fmtDate(r.invoiceDate),plain(r.amount),r.vatStatus,r.remarks].map(tsvCell).join("\t");
+      async function copyInvBatch(mode){const rows=getInvRows();if(!rows.length){toast("No matching invoices.","warn");return;}if(mode==="bf"){if(await copyText(rows.map(invBF).join("\n"),`Copied ${rows.length} row(s) B–F → paste in Col B.`)){rows.forEach(r=>r.copiedBF=true);save(KEYS.inv,state.invoices);renderInvoices();}}else if(mode==="lm"){if(await copyText(rows.map(invLM).join("\n"),`Copied ${rows.length} row(s) L–M → paste in Col L.`)){rows.forEach(r=>r.copiedLM=true);save(KEYS.inv,state.invoices);renderInvoices();}}else await copyText(rows.map(inv7).join("\n"),`Copied ${rows.length} row(s) (7-col TSV).`);}
+      $("btn-copy-bf").onclick=()=>copyInvBatch("bf"); $("btn-copy-lm").onclick=()=>copyInvBatch("lm"); $("btn-copy-7col").onclick=()=>copyInvBatch("7");
+      $("btn-export-inv-csv").onclick=()=>{const rows=getInvRows();if(!rows.length){toast("Queue is empty.","warn");return;}const h=["Invoice ID","PO Number","Invoice No","Customer","Invoice Date","Amount","Amount before VAT","Withholding","VAT","Total Amount","Due Date","VAT Status","Remarks","Payment Date","Payment Method","CR Number","Status","Outstanding Balance","Aging Days","Aging Bucket","Credit Terms","Customer Invoice Sequence","Customer Invoice Key","Invoice Month","Due Alert"];download(`NAM-ARMS_Invoices_${todayISO()}.csv`,[h.map(csvCell).join(","),...rows.map(r=>["",r.poNumber,r.invoiceNo,r.customer,fmtDate(r.invoiceDate),plain(r.amount),"","","","","",r.vatStatus,r.remarks,"","","","","","","","","","","",""].map(csvCell).join(","))].join("\r\n"));toast(`Exported ${rows.length} row(s) (NAM-ARMS A–Y).`,"ok");};
+      $("btn-clear-inv").onclick=async()=>{if(state.invoices.length&&await askConfirm("Clear Invoices?",`Remove all ${state.invoices.length} queued invoice(s)?`,"Clear All")){state.invoices=[];save(KEYS.inv,[]);resetInvForm(false);renderInvoices();updateCounts();}};
+      function renderInvoices(){$("inv-queue-sub").textContent=`${state.invoices.length} row${state.invoices.length===1?"":"s"} ready`;const fc=state.invoices.filter(r=>r.flagged).length;$("flag-count").textContent=fc;$("btn-copy-flagged").classList.toggle("hidden",!state.cfg.showFlagTool||fc===0);const tb=$("inv-tbody");if(!state.invoices.length){tb.innerHTML=`<tr><td colspan="8" class="empty-row">No invoices queued yet.</td></tr>`;return;}tb.innerHTML=state.invoices.map(r=>`<tr class="${r.flagged?"flagged-row":(r.verified?"verified-row":"")}"><td><button class="verify-btn ${r.verified?"checked":""}" data-ia="ver" data-id="${r.id}">✓</button></td><td class="mono" style="font-weight:700;">${esc(r.invoiceNo)}</td><td class="mono">${esc(r.poNumber)||"—"}</td><td style="font-weight:600; max-width:190px; overflow:hidden; text-overflow:ellipsis;" title="${esc(r.customer)}">${esc(r.customer)}</td><td class="tabular">${esc(fmtDate(r.invoiceDate))}</td><td><span class="pill pill-gray">${esc(r.vatStatus)}</span></td><td class="num" style="font-weight:700;">${php(r.amount)}</td><td><div style="display:inline-flex; gap:4px;"><button class="btn btn-sm ${r.copiedBF?"btn-primary":"btn-soft"}" data-ia="bf" data-id="${r.id}">${r.copiedBF?"B–F ✓":"B–F"}</button><button class="btn btn-sm ${r.copiedLM?"btn-primary":""}" data-ia="lm" data-id="${r.id}">${r.copiedLM?"L–M ✓":"L–M"}</button>${state.cfg.showFlagTool?`<button class="btn btn-sm ${r.flagged?"btn-danger-soft":""}" data-ia="flag" data-id="${r.id}">${r.flagged?"Unflag":"Flag"}</button>`:""}<button class="btn btn-sm" data-ia="edit" data-id="${r.id}">Edit</button><button class="btn btn-sm btn-danger-soft" data-ia="del" data-id="${r.id}">Del</button></div></td></tr>`).join("");}
+      $("inv-tbody").onclick=async(e)=>{const b=e.target.closest("button[data-ia]");if(!b)return;const r=state.invoices.find(x=>x.id===b.dataset.id);if(!r)return;const a=b.dataset.ia;if(a==="ver"){r.verified=!r.verified;save(KEYS.inv,state.invoices);renderInvoices();}else if(a==="flag"){r.flagged=!r.flagged;save(KEYS.inv,state.invoices);renderInvoices();}else if(a==="bf"){if(await copyText(invBF(r),`Copied SI ${r.invoiceNo} B–F.`)){r.copiedBF=true;save(KEYS.inv,state.invoices);renderInvoices();}}else if(a==="lm"){if(await copyText(invLM(r),`Copied SI ${r.invoiceNo} L–M.`)){r.copiedLM=true;save(KEYS.inv,state.invoices);renderInvoices();}}else if(a==="edit"){state.editingInvId=r.id;$("inv-po").value=r.poNumber||"";$("inv-no").value=r.invoiceNo;$("inv-customer").value=r.customer;$("inv-date").value=r.invoiceDate||todayISO();$("inv-amount").value=plain(r.amount);$("inv-remarks").value=r.remarks||"";setVat(r.vatStatus);$("inv-form-title").textContent=`Editing SI ${r.invoiceNo}`;$("btn-inv-submit").textContent="Save Changes";$("btn-inv-cancel").classList.remove("hidden");window.scrollTo({top:0});}else if(a==="del"&&await askConfirm("Delete Invoice?",`Remove SI ${r.invoiceNo}?`,"Delete")){state.invoices=state.invoices.filter(x=>x.id!==r.id);save(KEYS.inv,state.invoices);renderInvoices();updateCounts();}};
+      $("btn-copy-flagged").onclick=()=>{const fl=state.invoices.filter(r=>r.flagged);if(fl.length)copyText(["Please verify these invoice(s):",...fl.map(r=>`- SI ${r.invoiceNo} | ${r.customer} | ${php(r.amount)}`)].join("\n"),`Copied ${fl.length} flagged item(s).`);};
+      $("btn-gap-check").onclick=()=>{const sm=$("gap-start").value.trim().match(/^(.*?)(\d+)$/),em=$("gap-end").value.trim().match(/^(.*?)(\d+)$/);if(!sm||!em||sm[1]!==em[1]){$("gap-result").textContent="Enter matching SI range.";return;}const s=+sm[2],en=+em[2],pad=sm[2].length;if(en<s||en-s>500){$("gap-result").textContent="Range must be ascending (≤ 500).";return;}const set=new Set(state.invoices.map(r=>String(r.invoiceNo).trim())),miss=[];for(let n=s;n<=en;n++){const k=sm[1]+String(n).padStart(pad,"0");if(!set.has(k))miss.push(k);}$("gap-result").textContent=miss.length?`${miss.length} missing: ${miss.slice(0,12).join(", ")}${miss.length>12?"…":""}`:"Complete — 0 missing.";};
+
+      /* CSV Parsing & Web Importer */
+      function parseCSV(text){const c=String(text||"").replace(/^\uFEFF/,""),rows=[];let row=[],cell="",inQ=false;for(let i=0;i<c.length;i++){const ch=c[i],nx=c[i+1];if(inQ){if(ch==='"'&&nx==='"'){cell+='"';i++;}else if(ch==='"')inQ=false;else cell+=ch;}else{if(ch==='"')inQ=true;else if(ch===','){row.push(cell.trim());cell="";}else if(ch==='\r'&&nx==='\n'){row.push(cell.trim());rows.push(row);row=[];cell="";i++;}else if(ch==='\n'||ch==='\r'){row.push(cell.trim());rows.push(row);row=[];cell="";}else cell+=ch;}}if(cell.length||row.length){row.push(cell.trim());rows.push(row);}return rows.filter(r=>r.some(x=>x!==""));}
+      function normDate(raw){const s=String(raw||"").trim();if(!s)return todayISO();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const sl=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);if(sl){const yr=sl[3].length===2?`20${sl[3]}`:sl[3],a=+sl[1],b=+sl[2],mo=a>12?b:a,dy=a>12?a:b;if(mo>=1&&mo<=12&&dy>=1&&dy<=31)return`${yr}-${String(mo).padStart(2,"0")}-${String(dy).padStart(2,"0")}`;}const dt=new Date(s);return Number.isNaN(dt.getTime())?todayISO():`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;}
+      const guessCol=(h,pats,av=[])=>{const low=h.map(x=>String(x||"").toLowerCase().trim());for(const p of pats){const i=low.findIndex(x=>p.test(x)&&!av.some(a=>a.test(x)));if(i>=0)return i;}return -1;};
+      let wcsv={headers:[],rows:[],grouped:[]};
+      const fillSel=(id,h,i,opt=true)=>{$(id).innerHTML=(opt?`<option value="-1">(None)</option>`:"")+h.map((x,k)=>`<option value="${k}">${esc(x||`Col ${k+1}`)}</option>`).join("");$(id).value=String(i);};
+      function rebuildWcsv(){const iSi=+$("wcsv-si").value,iPo=+$("wcsv-po").value,iCust=+$("wcsv-cust").value,iDate=+$("wcsv-date").value,iAmt=+$("wcsv-amt").value,iQty=+$("wcsv-qty").value,iVat=+$("wcsv-vat").value,iStatus=+$("wcsv-status").value,mult=$("wcsv-multiply").checked&&iQty>=0,skP=$("wcsv-skip-paid").checked&&iStatus>=0,skD=$("wcsv-skip-dup").checked;if(iSi<0||iAmt<0){$("wcsv-summary").textContent="Select SI # and Selling Amount.";$("wcsv-tbody").innerHTML="";wcsv.grouped=[];return;}const ex=new Set(state.invoices.map(r=>String(r.invoiceNo).toLowerCase())),map=new Map();let sp=0,sd=0;for(const r of wcsv.rows){const si=String(r[iSi]||"").trim();if(!si)continue;if(skP&&/\b(paid|collected|settled|done|closed)\b/i.test(r[iStatus]||"")){sp++;continue;}if(skD&&ex.has(si.toLowerCase())){sd++;continue;}const po=iPo>=0?String(r[iPo]||"").trim():"",cust=iCust>=0?String(r[iCust]||"").trim():"",dateISO=iDate>=0?normDate(r[iDate]):todayISO(),amt=r2(parseAmt(r[iAmt])*(mult?(parseAmt(r[iQty])||1):1)),rv=iVat>=0?String(r[iVat]||"").toUpperCase():"",mc=findCust(cust),vat=/ZERO/.test(rv)?"ZERO RATED":(/EXC/.test(rv)?"EXCLUSIVE":(/INC/.test(rv)?"INCLUSIVE":(mc?mc.vatStatus:"INCLUSIVE"))),k=`${si.toUpperCase()}||${po.toUpperCase()}`;if(!map.has(k))map.set(k,{si,po,cust,dateISO,vat,amount:0,items:0});const g=map.get(k);g.amount=r2(g.amount+amt);g.items++;if(!g.cust&&cust)g.cust=cust;}wcsv.grouped=Array.from(map.values());const tot=wcsv.grouped.reduce((s,x)=>s+x.amount,0);$("wcsv-summary").textContent=`${wcsv.rows.length} rows → ${wcsv.grouped.length} invoice(s) (${php(tot)})${sp?` · ${sp} paid skipped`:""}${sd?` · ${sd} dup skipped`:""}`;$("wcsv-tbody").innerHTML=wcsv.grouped.length?wcsv.grouped.slice(0,40).map(g=>`<tr><td class="mono" style="font-weight:700;">${esc(g.si)}</td><td class="mono">${esc(g.po)||"—"}</td><td>${esc(g.cust)||"—"}</td><td class="tabular">${esc(fmtDate(g.dateISO))}</td><td class="tabular">${g.items}</td><td>${esc(g.vat)}</td><td class="num" style="font-weight:700;">${php(g.amount)}</td></tr>`).join(""):`<tr><td colspan="7" class="empty-row">No matching rows.</td></tr>`;}
+      $("btn-open-web-csv").onclick=()=>$("web-csv-input").click();
+      $("web-csv-input").onchange=(e)=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{const p=parseCSV(r.result);if(p.length<2){toast("CSV has no data rows.","warn");return;}wcsv={headers:p[0],rows:p.slice(1),grouped:[]};const sv=load(KEYS.csvMap,null),pick=(k,pats,av=[])=>(sv&&sv[k]&&wcsv.headers.includes(sv[k]))?wcsv.headers.indexOf(sv[k]):guessCol(wcsv.headers,pats,av);fillSel("wcsv-si",wcsv.headers,pick("si",[/\bs\/?i\b/,/invoice\s*(no|#|num)?/,/\binv\b/]),false);fillSel("wcsv-po",wcsv.headers,pick("po",[/\bp\.?o\.?\b/,/purchase\s*order/]));fillSel("wcsv-cust",wcsv.headers,pick("cust",[/company/,/customer/,/client/,/sold\s*to/,/buyer/]));fillSel("wcsv-date",wcsv.headers,pick("date",[/invoice\s*date/,/\bdate\b/],[/due/,/pay/,/deliver/]));fillSel("wcsv-amt",wcsv.headers,pick("amt",[/total\s*price/,/line\s*total/,/selling\s*(total|amount|price)/,/\btotal\b/,/\bamount\b/,/unit\s*price/],[/cost/,/qty/,/quantity/]),false);fillSel("wcsv-qty",wcsv.headers,pick("qty",[/\bqty\b/,/quantity/]));fillSel("wcsv-vat",wcsv.headers,pick("vat",[/\bvat\b/,/tax\s*(type|status)/]));fillSel("wcsv-status",wcsv.headers,pick("status",[/payment\s*status/,/\bpay(ment)?\b/,/\bstatus\b/],[/vat/,/tax/,/delivery/]));$("wcsv-multiply").checked=sv?.mult??(/unit\s*price/i.test(wcsv.headers[+$("wcsv-amt").value]||"")&&+$("wcsv-qty").value>=0);rebuildWcsv();$("web-csv-modal").classList.remove("hidden");};r.readAsText(f);e.target.value="";};
+      ["wcsv-si","wcsv-po","wcsv-cust","wcsv-date","wcsv-amt","wcsv-qty","wcsv-vat","wcsv-status","wcsv-multiply","wcsv-skip-paid","wcsv-skip-dup"].forEach(id=>$(id).onchange=rebuildWcsv);
+      ["wcsv-x","wcsv-cancel"].forEach(id=>$(id).onclick=()=>$("web-csv-modal").classList.add("hidden"));
+      $("wcsv-import").onclick=()=>{if(!wcsv.grouped.length)return;const h=wcsv.headers;save(KEYS.csvMap,{si:h[+$("wcsv-si").value]||"",po:h[+$("wcsv-po").value]||"",cust:h[+$("wcsv-cust").value]||"",date:h[+$("wcsv-date").value]||"",amt:h[+$("wcsv-amt").value]||"",qty:h[+$("wcsv-qty").value]||"",vat:h[+$("wcsv-vat").value]||"",status:h[+$("wcsv-status").value]||"",mult:$("wcsv-multiply").checked});wcsv.grouped.forEach(g=>{const mc=findCust(g.cust);state.invoices.push({id:uid("inv"),poNumber:g.po,invoiceNo:g.si,customer:g.cust,invoiceDate:g.dateISO,amount:g.amount,vatStatus:g.vat,ewtRate:mc?(mc.ewtRate??state.cfg.defaultEwt):state.cfg.defaultEwt,remarks:g.items>1?`Imported (${g.items} items)`:"Imported CSV",verified:false,flagged:false,copiedBF:false,copiedLM:false});});save(KEYS.inv,state.invoices);$("web-csv-modal").classList.add("hidden");renderInvoices();updateCounts();toast(`Imported ${wcsv.grouped.length} invoice(s).`,"ok");};
+
+      /* Payments & Multi-Invoice Subset-Sum Matcher */
+      document.querySelectorAll("#pay-method-seg .seg-btn").forEach(b=>b.onclick=()=>{$("pay-method").value=b.dataset.method;document.querySelectorAll("#pay-method-seg .seg-btn").forEach(x=>x.classList.toggle("active",x===b));});
+      $("btn-pay-partial").onclick=()=>{const c=$("pay-remarks").value.trim();if(!/partial/i.test(c))$("pay-remarks").value=c?`${c}; Partial payment (bal: ₱)`:"Partial payment (bal: ₱)";$("pay-remarks").focus();};
+      function getMatcherPool(){const bySI=new Map();state.openLedger.forEach(r=>{if(r.invoiceNo)bySI.set(String(r.invoiceNo).toLowerCase(),r);});state.invoices.forEach(r=>{const m=calcMath(r.amount,r.vatStatus,r.ewtRate);bySI.set(String(r.invoiceNo).toLowerCase(),{invoiceNo:r.invoiceNo,customer:r.customer,invoiceDate:r.invoiceDate,gross:m.gross,before:m.before,vat:m.vat,ewt1:r2(m.before*0.01),net0:r2(m.before+m.vat),net1:r2(m.before+m.vat-r2(m.before*0.01)),savedEwt:r.ewtRate??state.cfg.defaultEwt});});return Array.from(bySI.values()).filter(x=>x.gross>0);}
+      function refreshMatcherMeta(){const pool=getMatcherPool();$("match-cust-list").innerHTML=[...new Set(pool.map(x=>x.customer).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}"></option>`).join("");$("btn-clear-ledger").classList.toggle("hidden",state.openLedger.length===0);$("matcher-sub").textContent=state.openLedger.length?`Searching ${pool.length} open invoice(s) (${state.openLedger.length} CSV + ${state.invoices.length} queued).`:`Searching ${pool.length} queued invoice(s). Load your open Invoices CSV to match all unpaid clients.`;}
+      function findMatches(target,cands,ewtMode){const tol=Math.max(0,Number(state.cfg.matchTolerance??1.5)),results=[],seen=new Set(),pool=cands.slice(0,22),modes=ewtMode==="0"?[0]:(ewtMode==="1"?[1]:["auto",0,1]);for(const mode of modes){const items=pool.map(it=>{const rate=mode==="auto"?(Number(it.savedEwt)===1?1:0):mode;return{it,rate,pay:r2(rate===1?it.net1:it.net0)};}).sort((a,b)=>b.pay-a.pay),n=items.length,sfx=new Array(n+1).fill(0);for(let i=n-1;i>=0;i--)sfx[i]=sfx[i+1]+items[i].pay;let nodes=0;const chosen=[];const dfs=(idx,sum)=>{if(results.length>=6||++nodes>25000)return;const diff=target-sum;if(chosen.length>0&&Math.abs(diff)<=tol){const key=chosen.map(x=>`${x.it.invoiceNo}@${x.rate}`).sort().join("|");if(!seen.has(key)){seen.add(key);results.push({mode,sum:r2(sum),diff:r2(diff),items:[...chosen]});}return;}if(idx>=n||sum>target+tol||sum+sfx[idx]<target-tol)return;chosen.push(items[idx]);dfs(idx+1,sum+items[idx].pay);chosen.pop();dfs(idx+1,sum);};dfs(0,0);}return results.sort((a,b)=>Math.abs(a.diff)-Math.abs(b.diff)||a.items.length-b.items.length).slice(0,5);}
+      $("btn-run-match").onclick=()=>{const target=parseAmt($("match-amount").value),out=$("match-results");if(!(target>0)){toast("Enter a deposit or cheque amount.","warn");return;}const cf=$("match-customer").value.trim().toLowerCase(),pool=getMatcherPool().filter(x=>!cf||String(x.customer||"").toLowerCase().includes(cf));out.classList.remove("hidden");if(!pool.length){out.innerHTML=`<div class="warn-box">No open invoices found.</div>`;return;}const matches=findMatches(target,pool,$("match-ewt").value);if(!matches.length){const near=pool.sort((a,b)=>Math.abs(a.net1-target)-Math.abs(b.net1-target)).slice(0,4);out.innerHTML=`<div class="warn-box">No exact match for <strong>${php(target)}</strong>. Closest invoices (check partial payment):</div><div class="table-wrap" style="border:1px solid var(--border);border-radius:12px;"><table><thead><tr><th>SI #</th><th>Customer</th><th class="num">0% EWT</th><th class="num">1% EWT</th><th>Action</th></tr></thead><tbody>${near.map(s=>`<tr><td class="mono" style="font-weight:700;">${esc(s.invoiceNo)}</td><td>${esc(s.customer)}</td><td class="num">${php(s.net0)}</td><td class="num">${php(s.net1)}</td><td><button type="button" class="btn btn-sm" data-psi="${esc(s.invoiceNo)}" data-pbal="${r2(s.net1-target)}">Log Partial</button></td></tr>`).join("")}</tbody></table></div>`;out.querySelectorAll("[data-psi]").forEach(b=>b.onclick=()=>{const bal=Number(b.dataset.pbal);$("pay-inv-no").value=b.dataset.psi;$("pay-remarks").value=`Partial payment (${php(target)})${bal>0?` — rem bal ~${php(bal)}`:""}`;$("pay-cr").focus();});return;}out.innerHTML=matches.map((m,idx)=>{const tag=Math.abs(m.diff)<0.01?`<span class="pill pill-green">Exact match</span>`:`<span class="pill pill-amber">Diff ${m.diff>0?"+":"−"}${php(Math.abs(m.diff))}</span>`;return`<div style="border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--canvas);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><strong>Match ${idx+1} · ${m.items.length} invoice${m.items.length===1?"":"s"}</strong>${tag}<span class="hint">Sum: <strong>${php(m.sum)}</strong></span></div><button type="button" class="btn btn-sm btn-primary" data-qm="${idx}">Queue All ${m.items.length}</button></div><div class="table-wrap"><table><thead><tr><th>SI #</th><th>Customer</th><th>EWT</th><th class="num">Gross</th><th class="num">Payable</th></tr></thead><tbody>${m.items.map(x=>`<tr><td class="mono" style="font-weight:700;">${esc(x.it.invoiceNo)}</td><td>${esc(x.it.customer)}</td><td class="tabular">${x.rate}%</td><td class="num">${php(x.it.gross)}</td><td class="num" style="font-weight:700;">${php(x.pay)}</td></tr>`).join("")}</tbody></table></div></div>`;}).join("");out.querySelectorAll("[data-qm]").forEach(b=>b.onclick=()=>{const picked=matches[+b.dataset.qm];if(!picked)return;const pDate=$("pay-date").value||todayISO(),pMethod=$("pay-method").value,pCr=$("pay-cr").value.trim(),note=picked.items.length>1?`Batch payment ${php(target)} (${picked.items.length} SIs)`:`Matched ${php(target)}`;picked.items.forEach(x=>state.payments.push({id:uid("pay"),invoiceNo:x.it.invoiceNo,paymentDate:pDate,paymentMethod:pMethod,crNumber:pCr,remarks:note,verified:false}));save(KEYS.pay,state.payments);renderPayments();updateCounts();toast(`Queued ${picked.items.length} payment(s).`,"ok");});};
+      $("btn-open-ledger-csv").onclick=()=>$("ledger-csv-input").click();
+      $("btn-clear-ledger").onclick=()=>{state.openLedger=[];save(KEYS.ledger,[]);refreshMatcherMeta();$("match-results").classList.add("hidden");toast("Cleared CSV ledger.","ok");};
+      $("ledger-csv-input").onchange=(e)=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{const p=parseCSV(r.result);if(p.length<2)return;let hi=0;for(let i=0;i<Math.min(6,p.length);i++)if(/invoice\s*no|si\s*#/i.test(p[i].join(" "))&&/customer|company/i.test(p[i].join(" "))){hi=i;break;}const h=p[hi],iSi=guessCol(h,[/^invoice\s*no$/i,/\bs\/?i\b/,/invoice/]),iCust=guessCol(h,[/^customer$/i,/company/,/client/]),iDate=guessCol(h,[/invoice\s*date/,/\bdate\b/],[/due/,/pay/]),iAmt=guessCol(h,[/^amount$/i,/line\s*total/,/total\s*price/,/\btotal\b/],[/before/,/cost/,/outstanding/]),iVat=guessCol(h,[/vat\s*status/,/\bvat\b/]),iOut=guessCol(h,[/outstanding/]),iStatus=guessCol(h,[/^status$/i,/payment\s*status/],[/vat/]),iBefore=guessCol(h,[/amount\s*before\s*vat/]),iWht=guessCol(h,[/withholding/,/\bewt\b/]);if(iSi<0||(iAmt<0&&iOut<0)){toast("Could not detect SI # & Amount.","warn");return;}const out=[];for(const row of p.slice(hi+1)){const si=String(row[iSi]||"").trim();if(!si)continue;if(iStatus>=0&&/\b(paid|collected|settled)\b/i.test(row[iStatus]||""))continue;const ov=iOut>=0?parseAmt(row[iOut]):0;if(iOut>=0&&row[iOut]!==""&&ov<=0)continue;const cust=iCust>=0?String(row[iCust]||"").trim():"",vr=iVat>=0?String(row[iVat]||"").toUpperCase():"INCLUSIVE",vs=/ZERO/.test(vr)?"ZERO RATED":(/EXC/.test(vr)?"EXCLUSIVE":"INCLUSIVE"),gross=iAmt>=0?parseAmt(row[iAmt]):ov,mc=findCust(cust),m=calcMath(gross,vs,mc?mc.ewtRate:state.cfg.defaultEwt),before=(iBefore>=0&&parseAmt(row[iBefore])>0)?parseAmt(row[iBefore]):m.before,vatAmt=vs==="ZERO RATED"?0:r2(before*0.12),wht=iWht>=0?parseAmt(row[iWht]):0,ewt1=r2(before*0.01);out.push({invoiceNo:si,customer:cust,invoiceDate:iDate>=0?normDate(row[iDate]):"",gross:r2(gross),before:r2(before),vat:r2(vatAmt),ewt1,net0:r2(before+vatAmt),net1:r2(before+vatAmt-ewt1),savedEwt:wht>0?1:(mc?mc.ewtRate:0)});}state.openLedger=out;save(KEYS.ledger,out);refreshMatcherMeta();toast(`Loaded ${out.length} open invoice(s).`,"ok");};r.readAsText(f);e.target.value="";};
+      const refreshPayList=()=>{$("pay-inv-list").innerHTML=getMatcherPool().map(r=>`<option value="${esc(r.invoiceNo)}">${esc(r.customer)} · ${php(r.gross)}</option>`).join("");};
+      $("pay-inv-no").oninput=()=>{const m=getMatcherPool().find(r=>String(r.invoiceNo).toLowerCase()===$("pay-inv-no").value.trim().toLowerCase()),lk=$("pay-lookup");if(m){lk.textContent=`${m.customer} · 0% EWT: ${php(m.net0)} | 1% EWT: ${php(m.net1)}`;lk.classList.remove("hidden");}else lk.classList.add("hidden");};
+      $("btn-pay-reset").onclick=()=>{$("pay-inv-no").value="";$("pay-cr").value="";$("pay-remarks").value="";$("pay-date").value=todayISO();$("pay-lookup").classList.add("hidden");};
+      $("payment-form").onsubmit=(e)=>{e.preventDefault();const invoiceNo=$("pay-inv-no").value.trim();if(!invoiceNo){toast("Enter Invoice No.","warn");return;}state.payments.push({id:uid("pay"),invoiceNo,paymentDate:$("pay-date").value||todayISO(),paymentMethod:$("pay-method").value,crNumber:$("pay-cr").value.trim(),remarks:$("pay-remarks").value.trim(),verified:false});save(KEYS.pay,state.payments);$("btn-pay-reset").click();renderPayments();updateCounts();toast("Payment queued.","ok");};
+      const payRows=()=>state.cfg.verifiedOnly?state.payments.filter(p=>p.verified):state.payments;
+      $("btn-copy-pay-b").onclick=()=>{const r=payRows();if(r.length)copyText(r.map(p=>tsvCell(p.invoiceNo)).join("\n"),`Copied Col B (${r.length}).`);};
+      $("btn-copy-pay-d").onclick=()=>{const r=payRows();if(r.length)copyText(r.map(p=>tsvCell(fmtDate(p.paymentDate))).join("\n"),`Copied Col D (${r.length}).`);};
+      $("btn-copy-pay-fh").onclick=()=>{const r=payRows();if(r.length)copyText(r.map(p=>[p.paymentMethod,p.crNumber,p.remarks].map(tsvCell).join("\t")).join("\n"),`Copied Cols F–H (${r.length}).`);};
+      $("btn-export-pay-csv").onclick=()=>{const r=payRows();if(!r.length){toast("Queue is empty.","warn");return;}const h=["Payment ID","Invoice No","Customer","Payment Date","Total Amount","Payment Method","CR Number","Remarks"];download(`NAM-ARMS_Payments_${todayISO()}.csv`,[h.map(csvCell).join(","),...r.map(p=>["",p.invoiceNo,"",fmtDate(p.paymentDate),"",p.paymentMethod,p.crNumber,p.remarks].map(csvCell).join(","))].join("\r\n"));toast("Exported Payments (A–H).","ok");};
+      $("btn-clear-pay").onclick=async()=>{if(state.payments.length&&await askConfirm("Clear Payments?",`Remove all ${state.payments.length} queued payment(s)?`,"Clear All")){state.payments=[];save(KEYS.pay,[]);renderPayments();updateCounts();}};
+      function renderPayments(){$("pay-queue-sub").textContent=`${state.payments.length} row${state.payments.length===1?"":"s"} ready`;const tb=$("pay-tbody");if(!state.payments.length){tb.innerHTML=`<tr><td colspan="7" class="empty-row">No payments queued yet.</td></tr>`;return;}tb.innerHTML=state.payments.map(p=>`<tr class="${p.verified?"verified-row":""}"><td><button class="verify-btn ${p.verified?"checked":""}" data-pa="ver" data-id="${p.id}">✓</button></td><td class="mono" style="font-weight:700;">${esc(p.invoiceNo)}</td><td class="tabular">${esc(fmtDate(p.paymentDate))}</td><td>${esc(p.paymentMethod)}</td><td class="mono">${esc(p.crNumber)||"—"}</td><td>${esc(p.remarks)||"—"}</td><td><button class="btn btn-sm btn-danger-soft" data-pa="del" data-id="${p.id}">Del</button></td></tr>`).join("");}
+      $("pay-tbody").onclick=async(e)=>{const b=e.target.closest("button[data-pa]");if(!b)return;const p=state.payments.find(x=>x.id===b.dataset.id);if(!p)return;if(b.dataset.pa==="ver"){p.verified=!p.verified;save(KEYS.pay,state.payments);renderPayments();}else if(await askConfirm("Delete Payment?",`Remove SI ${p.invoiceNo}?`,"Delete")){state.payments=state.payments.filter(x=>x.id!==p.id);save(KEYS.pay,state.payments);renderPayments();updateCounts();}};
+
+      /* Customers */
+      $("customer-form").onsubmit=(e)=>{e.preventDefault();const n=$("cust-name").value.trim();if(!n)return;const rec={id:state.editingCustId||uid("c"),code:$("cust-code").value.trim()||("C"+String(state.customers.length+1).padStart(4,"0")),name:n,terms:$("cust-terms").value.trim(),vatStatus:$("cust-vat").value,ewtRate:Number($("cust-ewt").value)||0,isSample:false};if(state.editingCustId){const i=state.customers.findIndex(x=>x.id===state.editingCustId);if(i>=0)state.customers[i]=rec;}else state.customers.push(rec);save(KEYS.cust,state.customers);state.editingCustId=null;$("cust-form-title").textContent="Add Client";$("btn-cust-cancel").classList.add("hidden");$("customer-form").reset();renderCustomers();toast("Client saved.","ok");};
+      $("btn-cust-cancel").onclick=()=>{state.editingCustId=null;$("cust-form-title").textContent="Add Client";$("btn-cust-cancel").classList.add("hidden");$("customer-form").reset();};
+      $("cust-search").oninput=renderCustomers;
+      function renderCustomers(){const q=$("cust-search").value.trim().toLowerCase(),list=state.customers.filter(c=>!q||(c.name||"").toLowerCase().includes(q)||(c.code||"").toLowerCase().includes(q));$("cust-count-sub").textContent=`${state.customers.length} client${state.customers.length===1?"":"s"}`;$("cust-tbody").innerHTML=list.length?list.map(c=>`<tr><td style="font-weight:600;">${esc(c.name)}</td><td class="mono">${esc(c.code)}</td><td>${esc(c.vatStatus)}</td><td class="tabular">${c.ewtRate??0}%</td><td>${esc(c.terms)||"—"}</td><td><div style="display:inline-flex;gap:4px;"><button class="btn btn-sm" data-ca="edit" data-id="${c.id}">Edit</button><button class="btn btn-sm btn-danger-soft" data-ca="del" data-id="${c.id}">Del</button></div></td></tr>`).join(""):`<tr><td colspan="6" class="empty-row">No clients found.</td></tr>`;}
+      $("cust-tbody").onclick=async(e)=>{const b=e.target.closest("button[data-ca]");if(!b)return;const c=state.customers.find(x=>x.id===b.dataset.id);if(!c)return;if(b.dataset.ca==="edit"){state.editingCustId=c.id;$("cust-form-title").textContent=`Edit ${c.name}`;$("cust-name").value=c.name;$("cust-code").value=c.code;$("cust-terms").value=c.terms||"";$("cust-vat").value=c.vatStatus;$("cust-ewt").value=String(c.ewtRate??0);$("btn-cust-cancel").classList.remove("hidden");}else if(await askConfirm("Delete Client?",`Remove ${c.name}?`,"Delete")){state.customers=state.customers.filter(x=>x.id!==c.id);save(KEYS.cust,state.customers);renderCustomers();}};
+      $("btn-export-cust-csv").onclick=()=>{if(!state.customers.length)return;const h=["Customer Code","Customer Name","EWT","VAT","Status","Person-in-Charge","Company Name","Address","TIN","Collection Date","Collection Time","MOP","Contact Person","Contact Number","Email","Remarks","Credit Terms"];download(`NAM-ARMS_Customers_${todayISO()}.csv`,[h.map(csvCell).join(","),...state.customers.map(c=>[c.code,c.name,(c.ewtRate??0)>0?`${c.ewtRate}%`:"",c.vatStatus==="ZERO RATED"?"":"12%",c.vatStatus,"","","","","","","","","","","",c.terms||""].map(csvCell).join(","))].join("\r\n"));toast("Exported Customers (A–Q).","ok");};
+      const parseImp=()=>$("import-text").value.trim().split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.includes("\t")?l.split("\t").map(s=>s.trim()):l.split(",").map(s=>s.trim()),j=p.join(" ").toUpperCase();return{id:uid("c"),code:p[0]||"",name:p[1]||p[0],ewtRate:Number((p.find(x=>/^\d+(\.\d+)?%$/.test(x))||"0%").replace("%",""))||0,vatStatus:/ZERO/.test(j)?"ZERO RATED":(/EXC/.test(j)?"EXCLUSIVE":"INCLUSIVE"),terms:p.find(x=>/day|cod/i.test(x))||"",isSample:false};});
+      $("btn-open-import-cust").onclick=()=>{$("import-modal").classList.remove("hidden");$("import-count").textContent="0 rows detected";};
+      ["import-x","import-cancel"].forEach(id=>$(id).onclick=()=>$("import-modal").classList.add("hidden"));
+      $("import-text").oninput=()=>$("import-count").textContent=`${parseImp().length} rows detected`;
+      $("import-apply").onclick=()=>{const rows=parseImp();if(!rows.length)return;rows.forEach(r=>{if(!findCust(r.name))state.customers.push(r);});save(KEYS.cust,state.customers);$("import-modal").classList.add("hidden");$("import-text").value="";renderCustomers();toast(`Imported ${rows.length} client(s).`,"ok");};
+
+      /* Settings & Backup */
+      const renderSettings=()=>{$("pref-date-fmt").value=state.cfg.exportDateFmt;$("pref-ewt").value=String(state.cfg.defaultEwt??1);$("guide-grid").innerHTML=SHEET_GUIDE.map(g=>`<div class="guide-card"><strong>${esc(g.name)}</strong><span>${esc(g.info)}</span></div>`).join("");};
+      $("pref-date-fmt").onchange=(e)=>{state.cfg.exportDateFmt=e.target.value;save(KEYS.cfg,state.cfg);};
+      $("pref-ewt").onchange=(e)=>{state.cfg.defaultEwt=Number(e.target.value)||0;save(KEYS.cfg,state.cfg);updateInvHelpers();};
+      $("btn-remove-samples").onclick=()=>{state.customers=state.customers.filter(c=>!c.isSample);save(KEYS.cust,state.customers);renderCustomers();toast("Sample clients removed.","ok");};
+      $("btn-backup").onclick=()=>{download(`NAM-ARMS_Backup_${todayISO()}.json`,JSON.stringify({invoices:state.invoices,payments:state.payments,customers:state.customers,openLedger:state.openLedger,cfg:state.cfg},null,2),"application/json");toast("Backup downloaded.","ok");};
+      $("btn-restore").onclick=()=>$("restore-input").click();
+      $("restore-input").onchange=(e)=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(String(r.result));if(Array.isArray(d.invoices))state.invoices=d.invoices;if(Array.isArray(d.payments))state.payments=d.payments;if(Array.isArray(d.customers))state.customers=d.customers;if(Array.isArray(d.openLedger))state.openLedger=d.openLedger;if(d.cfg)state.cfg={...DEFAULT_CFG,...d.cfg};save(KEYS.inv,state.invoices);save(KEYS.pay,state.payments);save(KEYS.cust,state.customers);save(KEYS.ledger,state.openLedger);save(KEYS.cfg,state.cfg);applyTheme();applyPrefs();renderDashboard();renderInvoices();renderPayments();refreshMatcherMeta();renderCustomers();renderSettings();toast("Backup restored.","ok");}catch{toast("Invalid backup file.","err");}};r.readAsText(f);e.target.value="";};
+
+      document.addEventListener("paste",(e)=>{const imgs=Array.from(e.clipboardData?.items||[]).filter(i=>i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);if(imgs.length){e.preventDefault();state.cfg.showPhotoViewer=true;save(KEYS.cfg,state.cfg);applyPrefs();loadFiles(imgs);if(state.view!=="invoices")switchView("invoices");}});
+
+      /* Fluid Hover / Focus Hints (micro-tip pill, desktop/keyboard) */
+      const HINT_MAP = {
+        "btn-theme": "Switch between Light and Dark mode",
+        "btn-tools": "Optional tools, Hints toggle, Density & Defaults",
+        "btn-dash-bf": "Copy Cols B–F (PO to Amount) → paste in Sheet Col B",
+        "btn-dash-lm": "Copy Cols L–M (VAT & Remarks) → paste in Sheet Col L",
+        "btn-dash-sales-summary": "Copies a neat text breakdown of collectibles & flagged SIs",
+        "btn-open-web-csv": "Group an exported web CSV into invoices automatically",
+        "btn-inc-inv": "Jump to the next invoice number in sequence",
+        "btn-copy-bf": "Paste into Invoices Col B — skips formula Col A",
+        "btn-copy-lm": "Paste into Invoices Col L — skips formula Cols G–K",
+        "btn-open-ledger-csv": "Load unpaid Invoices CSV to match deposits across clients",
+        "btn-run-match": "Find exact or close invoice combos at 0% or 1% EWT",
+        "btn-pay-partial": "Add a partial-payment balance note to Remarks",
+        "btn-copy-pay-b": "Paste Invoice Nos into Payments Col B",
+        "btn-copy-pay-d": "Paste Payment Dates into Payments Col D",
+        "btn-copy-pay-fh": "Paste Method, CR No & Remarks into Payments Cols F–H"
+      };
+      Object.entries(HINT_MAP).forEach(([id, txt]) => { const el = $(id); if (el) el.dataset.hint = txt; });
+      const hintEl = $("float-hint");
+      let hintTimer = null;
+      function showHint(el) {
+        if (!state.cfg.showHints || !el || !el.dataset.hint || el.disabled) return;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        hintEl.textContent = el.dataset.hint;
+        hintEl.classList.add("show");
+        const hr = hintEl.getBoundingClientRect();
+        let x = r.left + r.width / 2 - hr.width / 2;
+        x = Math.max(10, Math.min(window.innerWidth - hr.width - 10, x));
+        let y = r.top - hr.height - 8;
+        if (y < 10) y = r.bottom + 8;
+        hintEl.style.left = `${Math.round(x)}px`;
+        hintEl.style.top = `${Math.round(y)}px`;
+      }
+      function hideHint() { clearTimeout(hintTimer); hintEl.classList.remove("show"); }
+      document.addEventListener("pointerover", (e) => {
+        if (e.pointerType === "touch") return;
+        const t = e.target.closest("[data-hint]");
+        if (!t) return;
+        if (t.id === "btn-tools" && !$("tools-menu").classList.contains("hidden")) return;
+        clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => showHint(t), 120);
+      });
+      document.addEventListener("pointerout", (e) => { if (e.target.closest("[data-hint]")) hideHint(); });
+      document.addEventListener("pointerdown", hideHint, true);
+      document.addEventListener("focusin", (e) => { const t = e.target.closest?.("[data-hint]"); if (t && t.matches?.(":focus-visible") && !(t.id === "btn-tools" && !$("tools-menu").classList.contains("hidden"))) showHint(t); });
+      document.addEventListener("focusout", hideHint);
+      window.addEventListener("scroll", hideHint, true);
+
+      /* Non-Blocking Fluid Roaming Quick Guide (first time only, draggable, roam freely) */
+      const TOUR_STEPS = [
+        {
+          tag: "Step 1 of 4 · Roam Freely",
+          title: "Click anywhere while guided",
+          copy: "Use the top pill bar to move between Dashboard, Invoices, Payments, and Customers. This card glides out of your way—or drag its header anywhere.",
+          chips: ["Dashboard", "Invoices", "Payments", "Customers"],
+          view: "dashboard",
+          target: ".top-nav"
+        },
+        {
+          tag: "Step 2 of 4 · Invoices",
+          title: "Paste safely without breaking formulas",
+          copy: "Always use the paper Sales Invoice date in Col E. Click Copy B–F → Sheet Col B, then Copy L–M → Sheet Col L.",
+          chips: ["Copy B–F → Col B", "Copy L–M → Col L", "Import CSV"],
+          view: "invoices",
+          target: "#btn-copy-bf"
+        },
+        {
+          tag: "Step 3 of 4 · Payments",
+          title: "Match multi-invoice deposits fast",
+          copy: "Load your open Invoices CSV and type a cheque or transfer total. Finds combos at 0% or 1% EWT and queues them in one click.",
+          chips: ["0% or 1% EWT", "Partial balance", "Split paste B / D / F–H"],
+          view: "payments",
+          target: "#btn-run-match"
+        },
+        {
+          tag: "Step 4 of 4 · Tools Menu (≡)",
+          title: "Extra tools stay tucked away",
+          copy: "Open Tools for Photo Viewer, Live Tax Math, Gap Check, Flag for Sales, Density, Hover Hints, and Defaults & Backup.",
+          chips: ["100% local", "No uploads", "Replay anytime"],
+          view: null,
+          target: "#btn-tools"
+        }
+      ];
+      let tourIdx = 0, tourOpen = false, tourCustomPos = null, tourDrag = null, tourSeq = 0;
+      const clearTourHighlight = () => document.querySelectorAll(".tour-highlight").forEach(el => el.classList.remove("tour-highlight"));
+      function positionTour() {
+        if (!tourOpen) return;
+        const card = $("tour-coach");
+        if (window.innerWidth <= 640) { card.style.removeProperty("--tx"); card.style.removeProperty("--ty"); return; }
+        if (tourCustomPos) {
+          const w = card.offsetWidth || 320, h = card.offsetHeight || 190;
+          const x = Math.max(12, Math.min(window.innerWidth - w - 12, tourCustomPos.x));
+          const y = Math.max(12, Math.min(window.innerHeight - h - 12, tourCustomPos.y));
+          card.style.setProperty("--tx", `${Math.round(x)}px`);
+          card.style.setProperty("--ty", `${Math.round(y)}px`);
+          return;
+        }
+        const s = TOUR_STEPS[tourIdx], tgt = s.target ? document.querySelector(s.target) : null;
+        const cw = card.offsetWidth || 320, ch = card.offsetHeight || 190;
+        let x = window.innerWidth - cw - 24, y = 84;
+        if (tgt) {
+          const r = tgt.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            x = r.left + r.width / 2 - cw / 2;
+            y = r.bottom + 14;
+            if (y + ch > window.innerHeight - 14) y = r.top - ch - 14;
+            if (y < 14) y = Math.max(14, window.innerHeight - ch - 18);
+            x = Math.max(14, Math.min(window.innerWidth - cw - 14, x));
+          }
+        }
+        card.style.setProperty("--tx", `${Math.round(x)}px`);
+        card.style.setProperty("--ty", `${Math.round(y)}px`);
+      }
+      function renderTour(autoSwitch = true) {
+        const mySeq = ++tourSeq;
+        const s = TOUR_STEPS[tourIdx];
+        clearTourHighlight();
+        if (autoSwitch && s.view && state.view !== s.view) switchView(s.view);
+        $("tour-dots").innerHTML = TOUR_STEPS.map((_, i) => `<button type="button" class="tour-dot ${i === tourIdx ? "active" : ""}" data-tstep="${i}" aria-label="Go to step ${i + 1}"></button>`).join("");
+        $("tour-dots").querySelectorAll("[data-tstep]").forEach(d => d.onclick = () => { tourCustomPos = null; tourIdx = +d.dataset.tstep; renderTour(true); });
+        $("tour-body").innerHTML = `<span class="tour-step-tag">${esc(s.tag)}</span><h4 class="tour-heading">${esc(s.title)}</h4><p class="tour-copy">${esc(s.copy)}</p><div class="tour-chips">${s.chips.map((c, i) => `<span class="tour-chip ${i === 0 ? "green" : ""}">${esc(c)}</span>`).join("")}</div><span class="tour-roam-note">Hover any button for live hints · drag this card freely</span>`;
+        $("tour-back").classList.toggle("hidden", tourIdx === 0);
+        $("tour-next").textContent = tourIdx === TOUR_STEPS.length - 1 ? "Done" : "Next";
+        const attach = () => {
+          if (!tourOpen || mySeq !== tourSeq) return;
+          clearTourHighlight();
+          const tgt = s.target ? document.querySelector(s.target) : null;
+          if (tgt) {
+            tgt.classList.add("tour-highlight");
+            const r = tgt.getBoundingClientRect();
+            if (autoSwitch && (r.bottom > window.innerHeight - 20 || r.top < 10)) {
+              tgt.scrollIntoView({ behavior: "smooth", block: "center" });
+              setTimeout(() => { if (tourOpen && mySeq === tourSeq) positionTour(); }, 260);
+            }
+          }
+          positionTour();
+        };
+        requestAnimationFrame(() => requestAnimationFrame(attach));
+      }
+      function openTour(start = 0) { tourOpen = true; tourCustomPos = null; tourIdx = start; $("tour-coach").classList.remove("hidden"); renderTour(true); }
+      function closeTour() {
+        tourSeq++;
+        tourOpen = false;
+        clearTourHighlight();
+        $("tour-coach").classList.add("hidden");
+        if (!state.cfg.seenGuide) { state.cfg.seenGuide = true; save(KEYS.cfg, state.cfg); }
+      }
+      const dragHead = $("tour-drag");
+      dragHead.addEventListener("pointerdown", (e) => {
+        if (window.innerWidth <= 640 || e.target.closest("button")) return;
+        const r = $("tour-coach").getBoundingClientRect();
+        tourDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+        $("tour-coach").classList.add("dragging");
+        dragHead.setPointerCapture?.(e.pointerId);
+      });
+      dragHead.addEventListener("pointermove", (e) => {
+        if (!tourDrag) return;
+        tourCustomPos = { x: e.clientX - tourDrag.dx, y: e.clientY - tourDrag.dy };
+        positionTour();
+      });
+      const endDrag = () => { if (!tourDrag) return; tourDrag = null; $("tour-coach").classList.remove("dragging"); };
+      dragHead.addEventListener("pointerup", endDrag);
+      dragHead.addEventListener("pointercancel", endDrag);
+      window.addEventListener("scroll", () => { if (tourOpen && !tourCustomPos) positionTour(); }, { passive: true });
+      $("tour-next").onclick = () => { tourCustomPos = null; if (tourIdx < TOUR_STEPS.length - 1) { tourIdx++; renderTour(true); } else closeTour(); };
+      $("tour-back").onclick = () => { tourCustomPos = null; if (tourIdx > 0) { tourIdx--; renderTour(true); } };
+      $("tour-skip").onclick = closeTour;
+      $("tour-x").onclick = closeTour;
+      $("btn-replay-guide").onclick = () => openTour(0);
+
+      /* Android hardware back button helper */
+      window.__namHandleBack = () => {
+        if (!$("confirm-modal").classList.contains("hidden")) { endConfirm(false); return true; }
+        if (!$("import-modal").classList.contains("hidden")) { $("import-modal").classList.add("hidden"); return true; }
+        if (!$("web-csv-modal").classList.contains("hidden")) { $("web-csv-modal").classList.add("hidden"); return true; }
+        if (!$("tools-menu").classList.contains("hidden")) { toggleMenu(false); return true; }
+        if (tourOpen) { closeTour(); return true; }
+        if (state.view !== "dashboard") { switchView("dashboard"); return true; }
+        return false;
+      };
+
+      /* Init */
+      $("inv-date").value=todayISO(); $("pay-date").value=todayISO();
+      applyTheme(false); applyPrefs(); renderViewer(); renderDashboard(); renderInvoices(); renderPayments(); refreshMatcherMeta(); renderCustomers(); renderSettings();
+      moveNavGlider(false);
+      if (!state.cfg.seenGuide) setTimeout(() => openTour(0), 180);
+    })();
+  </script>
+</body>
+</html>

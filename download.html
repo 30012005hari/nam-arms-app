@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NAM-ARMS — Web, Android &amp; Windows Downloads</title>
+  <link rel="icon" href="nam-arms.ico" />
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --ink: #122019;
+      --muted: #4b5d53;
+      --line: #dbe4de;
+      --brand: #12613e;
+      --brand-hover: #0d4b30;
+      --soft: #e6f1eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      padding: 32px 16px 56px;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 28px 28px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 18px rgba(18, 32, 25, 0.04);
+    }
+    .badge {
+      display: inline-block;
+      background: var(--soft);
+      color: var(--brand);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 4vw, 32px);
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 2px 10px rgba(18, 32, 25, 0.03);
+    }
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 17px;
+    }
+    .meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      font-weight: 650;
+      font-size: 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--brand);
+      color: #fff;
+      border: 1px solid var(--brand);
+      transition: background 140ms ease;
+    }
+    .btn:hover { background: var(--brand-hover); }
+    .btn-ghost {
+      background: var(--soft);
+      color: var(--brand);
+      border-color: transparent;
+    }
+    .btn-ghost:hover { background: #d6e9de; }
+    .notes {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px 24px;
+      font-size: 14px;
+    }
+    .notes h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+    .notes ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+    }
+    .notes li + li { margin-top: 6px; }
+    .footer {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .footer a { color: var(--brand); text-decoration: none; font-weight: 600; }
+    .footer a:hover { text-decoration: underline; }
+    @media (max-width: 480px) {
+      .hero, .card, .notes { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <span class="badge">v1.0.0 · Local &amp; Privacy-First</span>
+      <h1>NAM-ARMS Downloads</h1>
+      <p class="sub">
+        All your invoice data stays stored privately in your own browser or device — nothing is sent to any server.
+      </p>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="meta">Browser · Instant</div>
+          <h2>Web App</h2>
+          <p>Open directly in Chrome, Edge, or any mobile browser. Bookmark or save for offline use.</p>
+        </div>
+        <a class="btn" href="./">Open Web App</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="meta">Android 7.0+ · 61 KB</div>
+          <h2>Android APK</h2>
+          <p>Fully offline companion app with zero internet permission and native clipboard &amp; Downloads export.</p>
+        </div>
+        <a class="btn" href="https://github.com/30012005hari/nam-arms-app/releases/download/v1.0.0/NAM-ARMS.apk">Download APK</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="meta">Windows 10/11 · 152 KB</div>
+          <h2>Windows App (.exe)</h2>
+          <p>Standalone launcher with app window mode and no installation or Python required.</p>
+        </div>
+        <a class="btn" href="https://github.com/30012005hari/nam-arms-app/releases/download/v1.0.0/NAM-ARMS.exe">Download EXE</a>
+      </article>
+    </section>
+
+    <section class="notes">
+      <h3>Quick Setup Tips</h3>
+      <ul>
+        <li><strong>Windows EXE:</strong> If Windows SmartScreen pops up on first launch, click <em>More info → Run anyway</em>. (Optional <a href="https://github.com/30012005hari/nam-arms-app/releases/download/v1.0.0/NAM-ARMS-Windows.zip">launcher scripts .zip</a> is also available.)</li>
+        <li><strong>Android APK:</strong> Open the downloaded <code>NAM-ARMS.apk</code>, tap <em>Settings → Allow from this source</em> if prompted, then install.</li>
+        <li><strong>Data &amp; Backup:</strong> Use <em>Settings → Defaults &amp; Backup</em> inside the app to export/import your JSON backup when switching devices.</li>
+      </ul>
+    </section>
+
+    <p class="footer">
+      All downloads hosted on <a href="https://github.com/30012005hari/nam-arms-app/releases/tag/v1.0.0">GitHub Releases (v1.0.0)</a>
+    </p>
+  </main>
+</body>
+</html>
