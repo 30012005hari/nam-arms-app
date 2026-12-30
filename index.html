@@ -970,6 +970,7 @@
           <h1 class="page-title">Welcome Back, <span>Ally</span></h1>
           <div class="page-actions">
             <div class="date-pill" id="dash-date">Today</div>
+            <button class="btn" id="btn-dash-sync" title="Sync live with your Google Sheet">Sync Sheet</button>
             <button class="btn" id="btn-dash-check-si">Check SI#</button>
             <button class="btn" data-jump="invoices">+ New Invoice</button>
           </div>
@@ -1394,6 +1395,29 @@
             <input type="file" id="restore-input" accept=".json,application/json" class="hidden" />
           </div>
         </div>
+        <div class="card" id="card-gsheet-sync">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Google Sheet Live Sync</h3>
+              <p class="card-sub" id="gsync-status">Not connected — stays 100% private inside your own Google Sheet.</p>
+            </div>
+            <span class="pill pill-gray" id="gsync-pill">Offline</span>
+          </div>
+          <div class="form-grid" style="margin-bottom:10px;">
+            <div class="field"><label for="gsync-url">Apps Script Web App URL</label><input type="url" id="gsync-url" class="input mono" placeholder="https://script.google.com/macros/s/.../exec" /></div>
+            <div class="field"><label for="gsync-key">Sync PIN / Passcode</label><input type="password" id="gsync-key" class="input mono" placeholder="Same PIN you set in your Sheet menu" /></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn btn-primary" id="btn-gsync-connect">Test &amp; Save</button>
+            <button type="button" class="btn btn-soft" id="btn-gsync-pull">Pull from Sheet</button>
+            <button type="button" class="btn" id="btn-gsync-push-inv">Push Queued Invoices</button>
+            <button type="button" class="btn" id="btn-gsync-push-pay">Push Queued Payments</button>
+            <button type="button" class="btn btn-danger-soft hidden" id="btn-gsync-disconnect">Disconnect</button>
+          </div>
+          <div class="info-box" style="margin-top:12px;">
+            <span><strong>1-time setup (~3 min, zero coding):</strong> Open your NAM-ARMS Sheet → <strong>Extensions → Apps Script</strong> → paste <a href="https://30012005hari.github.io/nam-arms-app/NAM-ARMS_AppsScript.gs" target="_blank" rel="noreferrer" style="color:var(--accent-text);font-weight:700;">NAM-ARMS_AppsScript.gs</a> → Save → refresh Sheet → click <strong>NAM-ARMS → Set / Change Sync PIN</strong> → in Apps Script click <strong>Deploy → New deployment → Web app</strong> (Execute as <em>Me</em>, Who has access <em>Anyone</em>) → paste the <code>/exec</code> URL + PIN above on each device once!</span>
+          </div>
+        </div>
         <div class="card">
           <div class="card-head"><h3 class="card-title">Defaults</h3></div>
           <div class="dd-item"><div><div class="dd-name">Google Sheet Date Format</div><div class="dd-desc">NAM-ARMS uses MM/DD/YYYY</div></div><select id="pref-date-fmt" class="select" style="width:140px;"><option value="MM/DD/YYYY">MM/DD/YYYY</option><option value="YYYY-MM-DD">YYYY-MM-DD</option><option value="DD/MM/YYYY">DD/MM/YYYY</option></select></div>
@@ -1487,7 +1511,7 @@
       "use strict";
       const $ = (id) => document.getElementById(id);
 
-      const KEYS = { inv:"nam_arms_invoice_queue_v1", pay:"nam_arms_payment_queue_v1", cust:"nam_arms_customers_v1", cfg:"nam_arms_settings_v2", ledger:"nam_arms_open_ledger_v1", fullLedger:"nam_arms_full_ledger_v1", csvMap:"nam_arms_csv_map_v1" };
+      const KEYS = { inv:"nam_arms_invoice_queue_v1", pay:"nam_arms_payment_queue_v1", cust:"nam_arms_customers_v1", cfg:"nam_arms_settings_v2", ledger:"nam_arms_open_ledger_v1", fullLedger:"nam_arms_full_ledger_v1", csvMap:"nam_arms_csv_map_v1", sync:"nam_arms_gsync_v1" };
       const DEFAULT_CFG = { theme:"light", exportDateFmt:"MM/DD/YYYY", defaultEwt:1, keepDate:true, keepCustomer:false, verifiedOnly:false, tallyTarget:"", matchTolerance:1.5, density:1, seenGuide:false, showHints:true, showPhotoViewer:false, showMathStrip:true, showPasteGuides:false, showGapCheck:false, showStickyToggles:false, showFlagTool:false, show7ColCopy:false, showOcrBox:false, cfgVer:2 };
       const SAMPLE_CUSTOMERS = [
         { id:"sample-1", code:"C0001", name:"ACME", vatStatus:"INCLUSIVE", ewtRate:1, terms:"30 days", isSample:true },
@@ -2138,8 +2162,109 @@
       $("import-text").oninput=()=>$("import-count").textContent=`${parseImp().length} rows detected`;
       $("import-apply").onclick=()=>{const rows=parseImp();if(!rows.length)return;rows.forEach(r=>{if(!findCust(r.name))state.customers.push(r);});save(KEYS.cust,state.customers);$("import-modal").classList.add("hidden");$("import-text").value="";renderCustomers();toast(`Imported ${rows.length} client(s).`,"ok");};
 
+      /* Google Sheet Live Sync (100% inside Ally's own Google account) */
+      let gsync = load(KEYS.sync, { url:"", key:"", lastSyncedAt:null, sheetName:"" });
+      const gsyncConfigured = () => Boolean(gsync && /^https:\/\/script\.google\.com\/macros\/s\//i.test(String(gsync.url||"").trim()) && String(gsync.key||"").trim().length >= 4);
+      function renderGsyncUI(){
+        const ok=gsyncConfigured(), pill=$("gsync-pill"), st=$("gsync-status"), dbBtn=$("btn-dash-sync");
+        if($("gsync-url")&&document.activeElement!==$("gsync-url"))$("gsync-url").value=gsync.url||"";
+        if($("gsync-key")&&document.activeElement!==$("gsync-key"))$("gsync-key").value=gsync.key||"";
+        $("btn-gsync-disconnect")?.classList.toggle("hidden",!ok);
+        if(ok){
+          pill.className="pill pill-green"; pill.textContent="Connected";
+          const when=gsync.lastSyncedAt?new Date(gsync.lastSyncedAt).toLocaleString():"Not synced yet";
+          st.textContent=`${gsync.sheetName?`Linked to "${gsync.sheetName}"`:"Linked to your Google Sheet"} · Last sync: ${when}`;
+          dbBtn.innerHTML=`<span class="status-dot" style="background:var(--accent);"></span> Synced`;
+        } else {
+          pill.className="pill pill-gray"; pill.textContent="Offline";
+          st.textContent="Not connected — stays 100% private inside your own Google Sheet.";
+          dbBtn.textContent="Sync Sheet";
+        }
+      }
+      async function callGsync(payload){
+        const url=String(gsync.url||"").trim(), key=String(gsync.key||"").trim();
+        if(!/^https:\/\/script\.google\.com\/macros\/s\//i.test(url))throw new Error("Paste your valid script.google.com/macros/s/.../exec URL.");
+        if(key.length<4)throw new Error("Enter your Sync PIN (at least 4 characters).");
+        const res=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...payload,key})});
+        if(!res.ok)throw new Error(`Sync failed (HTTP ${res.status}). Check deployment access = Anyone.`);
+        const data=await res.json();
+        if(!data||!data.ok)throw new Error(data?.error||"Sync returned an error.");
+        return data;
+      }
+      function applySheetSnapshot(snap){
+        if(!snap)return;
+        if(Array.isArray(snap.invoices)&&snap.invoices.length){
+          mergeRecordsIntoHistory(snap.invoices);
+        }
+        if(Array.isArray(snap.customers)&&snap.customers.length){
+          const existing=new Map(state.customers.filter(c=>!c.isSample).map(c=>[String(c.name||"").toLowerCase(),c]));
+          snap.customers.forEach(sc=>{
+            const k=String(sc.name||"").toLowerCase();
+            if(!k)return;
+            const prev=existing.get(k);
+            existing.set(k,{id:prev?.id||uid("c"),code:sc.code||prev?.code||"",name:sc.name,ewtRate:sc.ewtRate??prev?.ewtRate??0,vatStatus:sc.vatStatus||prev?.vatStatus||"INCLUSIVE",terms:sc.terms||prev?.terms||"",isSample:false});
+          });
+          state.customers=Array.from(existing.values());
+          save(KEYS.cust,state.customers);
+        }
+        gsync.lastSyncedAt=snap.syncedAt||new Date().toISOString();
+        if(snap.sheetName)gsync.sheetName=snap.sheetName;
+        save(KEYS.sync,gsync);
+        renderGsyncUI(); renderDashboard(); renderCustomers(); refreshMatcherMeta();
+      }
+      async function pullFromSheet(silent=false){
+        try{
+          if(!silent)toast("Syncing from Google Sheet...","");
+          const data=await callGsync({action:"pull"});
+          applySheetSnapshot(data);
+          toast(`Synced ${(data.invoices||[]).length} invoice(s) from Google Sheet.`,"ok");
+        }catch(err){
+          if(!silent)toast(err.message||"Google Sheet sync failed.","err");
+        }
+      }
+      $("btn-gsync-connect").onclick=async()=>{
+        gsync.url=$("gsync-url").value.trim(); gsync.key=$("gsync-key").value.trim();
+        try{
+          toast("Testing connection...","");
+          const ping=await callGsync({action:"ping"});
+          gsync.sheetName=ping.sheetName||"";
+          save(KEYS.sync,gsync);
+          await pullFromSheet(true);
+        }catch(err){toast(err.message||"Connection failed.","err");}
+      };
+      $("btn-gsync-pull").onclick=()=>pullFromSheet(false);
+      $("btn-gsync-push-inv").onclick=async()=>{
+        if(!state.invoices.length){toast("No queued invoices to push.","warn");return;}
+        try{
+          toast(`Pushing ${state.invoices.length} invoice(s)...`,"");
+          const rows=state.invoices.map(r=>({poNumber:r.poNumber||"",invoiceNo:r.invoiceNo,customer:r.customer,invoiceDate:fmtDate(r.invoiceDate),amount:r.amount,vatStatus:r.vatStatus,remarks:r.remarks||""}));
+          const data=await callGsync({action:"pushInvoices",rows,skipDuplicates:true});
+          if(data.snapshot)applySheetSnapshot(data.snapshot);
+          archiveQueuedInvoicesToHistory(state.invoices);
+          state.invoices=[]; save(KEYS.inv,[]); renderInvoices(); renderDashboard(); updateCounts();
+          toast(data.message||"Pushed invoices to Google Sheet!","ok");
+        }catch(err){toast(err.message||"Push failed.","err");}
+      };
+      $("btn-gsync-push-pay").onclick=async()=>{
+        if(!state.payments.length){toast("No queued payments to push.","warn");return;}
+        try{
+          toast(`Pushing ${state.payments.length} payment(s)...`,"");
+          const rows=state.payments.map(p=>({invoiceNo:p.invoiceNo,paymentDate:fmtDate(p.paymentDate),paymentMethod:p.paymentMethod,crNumber:p.crNumber||"",remarks:p.remarks||""}));
+          const data=await callGsync({action:"pushPayments",rows,skipDuplicates:true});
+          if(data.snapshot)applySheetSnapshot(data.snapshot);
+          archiveQueuedPaymentsToHistory(state.payments);
+          state.payments=[]; save(KEYS.pay,[]); renderPayments(); renderDashboard(); updateCounts();
+          toast(data.message||"Pushed payments to Google Sheet!","ok");
+        }catch(err){toast(err.message||"Push failed.","err");}
+      };
+      $("btn-gsync-disconnect").onclick=async()=>{
+        if(!await askConfirm("Disconnect Google Sheet?", "This only removes the link & PIN from this device. Your Google Sheet and local history stay untouched.", "Disconnect"))return;
+        gsync={url:"",key:"",lastSyncedAt:null,sheetName:""}; save(KEYS.sync,gsync); renderGsyncUI(); toast("Disconnected on this device.","ok");
+      };
+      $("btn-dash-sync").onclick=()=>{if(gsyncConfigured())pullFromSheet(false);else{switchView("settings");$("gsync-url").focus();}};
+
       /* Settings & Backup */
-      const renderSettings=()=>{$("pref-date-fmt").value=state.cfg.exportDateFmt;$("pref-ewt").value=String(state.cfg.defaultEwt??1);$("guide-grid").innerHTML=SHEET_GUIDE.map(g=>`<div class="guide-card"><strong>${esc(g.name)}</strong><span>${esc(g.info)}</span></div>`).join("");};
+      const renderSettings=()=>{$("pref-date-fmt").value=state.cfg.exportDateFmt;$("pref-ewt").value=String(state.cfg.defaultEwt??1);$("guide-grid").innerHTML=SHEET_GUIDE.map(g=>`<div class="guide-card"><strong>${esc(g.name)}</strong><span>${esc(g.info)}</span></div>`).join("");renderGsyncUI();};
       $("pref-date-fmt").onchange=(e)=>{state.cfg.exportDateFmt=e.target.value;save(KEYS.cfg,state.cfg);};
       $("pref-ewt").onchange=(e)=>{state.cfg.defaultEwt=Number(e.target.value)||0;save(KEYS.cfg,state.cfg);updateInvHelpers();};
       $("btn-remove-samples").onclick=()=>{state.customers=state.customers.filter(c=>!c.isSample);save(KEYS.cust,state.customers);renderCustomers();toast("Sample clients removed.","ok");};
@@ -2155,6 +2280,7 @@
         "btn-tools": "Optional tools, Hints toggle, Density & Defaults",
         "btn-dash-bf": "Copy Cols B–F (PO to Amount) → paste in Sheet Col B",
         "btn-dash-lm": "Copy Cols L–M (VAT & Remarks) → paste in Sheet Col L",
+        "btn-dash-sync": "Pull live Invoices & Customers from your linked Google Sheet",
         "btn-dash-check-si": "Check if an SI# (e.g. 1000) is already encoded — Paid or Unpaid",
         "btn-dash-sales-summary": "Copies a neat text breakdown of collectibles & flagged SIs",
         "btn-open-web-csv": "Group an exported web CSV into invoices automatically",
@@ -2337,6 +2463,7 @@
       $("inv-date").value=todayISO(); $("pay-date").value=todayISO();
       applyTheme(false); applyPrefs(); renderViewer(); renderDashboard(); renderInvoices(); renderPayments(); refreshMatcherMeta(); renderCustomers(); renderSettings();
       moveNavGlider(false);
+      if (gsyncConfigured()) setTimeout(() => pullFromSheet(true), 450);
       if (!state.cfg.seenGuide) setTimeout(() => openTour(0), 180);
     })();
   </script>

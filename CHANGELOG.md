@@ -1,5 +1,13 @@
 # NAM-ARMS Changelog
 
+## v1.1.0 — 2026-12-30
+- **Live Google Sheet Sync (Company Laptop, Home Laptop & Phone):**
+  - Added PIN-protected `doGet` / `doPost` endpoints and `Set / Change Sync PIN` menu item inside `NAM-ARMS_AppsScript.gs` (100% inside Ally's own Google account, zero third-party servers, uses `LockService` to prevent row collisions and skips duplicate SI#s).
+  - Added **Google Sheet Live Sync** card inside **Defaults & Backup** (Test & Save, Pull from Sheet, Push Queued Invoices, Push Queued Payments, Disconnect) + compact **`Sync Sheet` / `Synced`** status button on the Dashboard.
+  - Auto-pulls fresh Invoices (Paid & Unpaid) and Customers in the background on app load once connected, and merges into History so older entries stay intact.
+  - Sync URL & PIN stay stored strictly per-device (`localStorage`) and are excluded from JSON backups.
+  - Hosted clean `NAM-ARMS_AppsScript.gs` directly on the Downloads page (`download.html`).
+
 ## v1.0.2 — 2026-12-30
 - **Check Invoice (Payment Entry) SI# lookup** at the top of the **Payments** tab (plus quick **`Check SI#`** button on Dashboard). Searches all encoded invoices (Paid & Unpaid) by SI# (ignoring leading zeros), shows full tax breakdown & balance, lists partial matches, highlights **`Last SI`**, and offers 1-click **`Log Payment`** or **`+ Encode SI`** when missing.
 - **Persistent History (`fullLedger` merge):**

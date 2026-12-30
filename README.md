@@ -5,8 +5,8 @@ Local, privacy-first AR companion app — available as a hosted **Web App**, **o
 - **Web App:** https://30012005hari.github.io/nam-arms-app/
 - **Downloads Page:** https://30012005hari.github.io/nam-arms-app/download.html
 - **Release Binaries (v1.0.0):** https://github.com/30012005hari/nam-arms-app/releases/tag/v1.0.0
-  - `NAM-ARMS.apk` — 69 KB offline Android APK (zero `INTERNET` permission)
-  - `NAM-ARMS.exe` — 188 KB standalone Windows launcher
+  - `NAM-ARMS.apk` — 73 KB offline Android APK (zero `INTERNET` permission)
+  - `NAM-ARMS.exe` — 197 KB standalone Windows launcher
   - `NAM-ARMS-Windows.zip` — 47 KB batch launcher scripts + desktop shortcut helper
 
 All invoice, payment, and customer records stay strictly on the user's device (`localStorage`). No external servers, trackers, or API keys are required.
