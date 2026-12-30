@@ -555,9 +555,61 @@
       background: var(--canvas); border: 1px solid var(--border);
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
     }
-    .math-cell { display: flex; flex-direction: column; gap: 2px; }
+    .math-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .math-lbl { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
     .math-val { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* Dashboard Tax Breakdown Strip */
+    .tax-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .tax-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow-card);
+      display: flex; flex-direction: column; gap: 4px; min-width: 0;
+    }
+    .tax-lbl { font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
+    .tax-val { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .tax-sub { font-size: 11px; color: var(--text-muted); }
+
+    /* Dashboard Company Breakdown (Executive-style Collected vs Uncollected) */
+    .co-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .co-summary { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+    .co-legend { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+    .co-dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+    .co-chart {
+      display: flex; align-items: flex-end; gap: 10px;
+      overflow-x: auto; padding: 10px 4px 6px; margin-bottom: 12px;
+      border-bottom: 1px solid var(--border); min-height: 158px;
+      -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+    }
+    .co-chart::-webkit-scrollbar { height: 5px; }
+    .co-chart::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+    .co-bar-col {
+      flex: 0 0 auto; min-width: 68px; max-width: 96px;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      cursor: pointer; background: transparent; border: none; padding: 4px; border-radius: 10px; color: inherit;
+    }
+    .co-bar-col:hover { background: var(--surface-hover); }
+    .co-bar-stack {
+      width: 34px; height: 104px; display: flex; flex-direction: column; justify-content: flex-end;
+      border-radius: 8px; overflow: hidden; background: var(--bar-muted);
+    }
+    .co-seg-uncol { width: 100%; background: var(--amber); opacity: 0.78; transition: height 0.25s ease; }
+    .co-seg-col { width: 100%; background: var(--accent); transition: height 0.25s ease; }
+    .co-bar-name { font-size: 10.5px; font-weight: 600; color: var(--text-secondary); max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .co-bar-val { font-size: 10px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .co-prog { width: 84px; height: 7px; border-radius: 999px; background: var(--bar-muted); overflow: hidden; display: inline-flex; vertical-align: middle; }
+    .co-prog-fill { height: 100%; background: var(--accent); }
+    .co-row-btn { cursor: pointer; }
+    .info-box {
+      font-size: 11.5px; color: var(--accent-text);
+      background: var(--accent-soft); border: 1px solid var(--border);
+      padding: 7px 11px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
 
     .verify-btn {
       width: 24px; height: 24px; border-radius: 999px;
@@ -658,6 +710,8 @@
       .bento-top > .card { order: 0; }
       .form-grid, .form-grid-3, .matcher-grid { grid-template-columns: 1fr; }
       .math-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tax-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .co-legend { margin-left: 0; }
       .span-2 { grid-column: span 1; }
       .chart-box { gap: 8px; min-height: 150px; padding: 14px 2px 2px; }
       .bar-pill { max-width: 38px; }
@@ -952,6 +1006,74 @@
           </div>
         </div>
 
+        <div class="tax-strip" id="dash-tax-strip">
+          <div class="tax-card">
+            <span class="tax-lbl">Amount Before VAT</span>
+            <span class="tax-val" id="dash-tax-before">₱0.00</span>
+            <span class="tax-sub">Net sales base (ex-VAT)</span>
+          </div>
+          <div class="tax-card">
+            <span class="tax-lbl">VAT (12%)</span>
+            <span class="tax-val" id="dash-tax-vat">₱0.00</span>
+            <span class="tax-sub">Inclusive + exclusive VAT</span>
+          </div>
+          <div class="tax-card">
+            <span class="tax-lbl">Withholding Tax (EWT)</span>
+            <span class="tax-val" id="dash-tax-ewt">₱0.00</span>
+            <span class="tax-sub">Based on 0% / 1% per client</span>
+          </div>
+          <div class="tax-card">
+            <span class="tax-lbl">Est. Net Collectible</span>
+            <span class="tax-val" id="dash-tax-net" style="color:var(--accent-text);">₱0.00</span>
+            <span class="tax-sub">Before VAT + VAT − EWT</span>
+          </div>
+        </div>
+
+        <div class="card" id="dash-company-card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Company Breakdown</h3>
+              <p class="card-sub" id="dash-co-sub">Queued invoices &amp; payments — load Invoices CSV for full Paid vs Uncollected history</p>
+            </div>
+            <div class="co-controls">
+              <input type="search" id="dash-co-search" class="input" placeholder="Search company..." style="width:155px; padding:6px 11px; border-radius:999px; font-size:12.5px;" />
+              <select id="dash-co-sort" class="select" style="width:148px; padding:6px 10px; border-radius:999px; font-size:12.5px;">
+                <option value="uncollected">Uncollected ↓</option>
+                <option value="total">Total Invoiced ↓</option>
+                <option value="collected">Collected ↓</option>
+                <option value="name">Company A–Z</option>
+              </select>
+              <button type="button" class="btn btn-sm" id="btn-dash-load-csv">Load Invoices CSV</button>
+              <button type="button" class="btn btn-sm btn-soft" id="btn-dash-co-copy">Copy Summary</button>
+            </div>
+          </div>
+          <div class="co-summary">
+            <span class="pill pill-gray" id="dash-co-tot-inv">Invoiced ₱0.00</span>
+            <span class="pill pill-green" id="dash-co-tot-col">Collected ₱0.00</span>
+            <span class="pill pill-amber" id="dash-co-tot-unc">Uncollected ₱0.00</span>
+            <span class="co-legend">
+              <span><span class="co-dot" style="background:var(--accent);"></span>Collected</span>
+              <span><span class="co-dot" style="background:var(--amber); opacity:0.78;"></span>Uncollected</span>
+            </span>
+          </div>
+          <div class="co-chart hidden" id="dash-co-chart"></div>
+          <div class="table-wrap" style="max-height:300px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th class="num">Invoices</th>
+                  <th class="num">Total Invoiced</th>
+                  <th class="num">Collected</th>
+                  <th class="num">Uncollected</th>
+                  <th>Collected %</th>
+                </tr>
+              </thead>
+              <tbody id="dash-co-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="bento-bottom">
           <div class="card">
             <div class="card-head">
@@ -1070,10 +1192,10 @@
                   <div style="display:flex; gap:6px;"><button type="submit" class="btn btn-primary" id="btn-inv-submit" style="flex:1;">Queue Invoice</button><button type="button" class="btn" id="btn-inv-reset">Clear</button><button type="button" class="btn btn-danger-soft hidden" id="btn-inv-cancel">Cancel</button></div>
                 </div>
               </div>
-              <div id="feat-math" class="math-strip hidden">
+              <div id="feat-math" class="math-strip">
                 <div class="math-cell"><span class="math-lbl">Before VAT</span><span class="math-val" id="m-before">₱0.00</span></div>
                 <div class="math-cell"><span class="math-lbl" id="m-vat-lbl">VAT (12%)</span><span class="math-val" id="m-vat">₱0.00</span></div>
-                <div class="math-cell"><span class="math-lbl" id="m-ewt-lbl">Est. EWT</span><span class="math-val" id="m-ewt">₱0.00</span></div>
+                <div class="math-cell"><span class="math-lbl" id="m-ewt-lbl">Withholding (EWT)</span><span class="math-val" id="m-ewt">₱0.00</span></div>
                 <div class="math-cell"><span class="math-lbl">Net Due</span><span class="math-val" id="m-net" style="color:var(--accent-text);">₱0.00</span></div>
               </div>
             </form>
@@ -1106,7 +1228,7 @@
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th style="width:36px;"></th><th>Invoice</th><th>PO</th><th>Customer</th><th>Date</th><th>VAT</th><th class="num">Amount</th><th>Actions</th></tr></thead>
+              <thead><tr><th style="width:36px;"></th><th>Invoice</th><th>PO</th><th>Customer</th><th>Date</th><th>VAT</th><th class="num">Amount</th><th class="num">Before VAT</th><th class="num">VAT (12%)</th><th class="num">EWT</th><th>Actions</th></tr></thead>
               <tbody id="inv-tbody"></tbody>
             </table>
           </div>
@@ -1280,7 +1402,7 @@
     <div class="modal wide">
       <div class="modal-head"><h3>Import Customers from Sheet</h3><button class="btn btn-sm btn-icon" id="import-x">✕</button></div>
       <div class="modal-body" style="display:flex; flex-direction:column; gap:8px;">
-        <p style="margin:0;">Copy rows from your <strong>Customers</strong> tab and paste below (Code, Name, EWT, VAT, Terms).</p>
+        <p style="margin:0;">Copy rows from your <strong>Customers</strong> tab and paste below (Code, Name, EWT, VAT, Terms). Header rows are skipped automatically.</p>
         <textarea id="import-text" class="textarea mono" rows="6" placeholder="C0001	JTI	1%	ZERO RATED	30 days&#10;C0002	ACME	1%	INCLUSIVE	30 days"></textarea>
         <span class="hint" id="import-count">0 rows detected</span>
       </div>
@@ -1292,6 +1414,7 @@
     <div class="modal wide">
       <div class="modal-head"><h3>Import Web System CSV</h3><button class="btn btn-sm btn-icon" id="wcsv-x">✕</button></div>
       <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div id="wcsv-detect-note" class="info-box hidden"></div>
         <div class="form-grid">
           <div class="field"><label for="wcsv-si">Invoice / SI # Column *</label><select id="wcsv-si" class="select"></select></div>
           <div class="field"><label for="wcsv-po">PO Number Column</label><select id="wcsv-po" class="select"></select></div>
@@ -1302,12 +1425,13 @@
           <div class="field"><label for="wcsv-vat">VAT Status Column</label><select id="wcsv-vat" class="select"></select></div>
           <div class="field"><label for="wcsv-status">Payment Status Column</label><select id="wcsv-status" class="select"></select></div>
         </div>
-        <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12px;">
+        <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; font-size:12px;">
           <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="wcsv-multiply" /> Multiply Amount × Qty</label>
           <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="wcsv-skip-paid" checked /> Skip Paid / Collected</label>
           <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="wcsv-skip-dup" checked /> Skip SI# in queue</label>
+          <button type="button" class="btn btn-sm" id="wcsv-auto" style="margin-left:auto;">Auto-Detect</button>
         </div>
-        <div class="warn-box">Date check: verify <strong>Col E</strong> uses the <strong>Sales Invoice (paper) date</strong>, not the web system date.</div>
+        <div class="warn-box"><span>Date check: verify <strong>Col E</strong> uses the <strong>Sales Invoice (paper) date</strong>, not the web system date.</span></div>
         <div class="hint" id="wcsv-summary" style="font-weight:600; color:var(--text);"></div>
         <div class="table-wrap" style="max-height:190px; border:1px solid var(--border); border-radius:12px;">
           <table><thead><tr><th>SI #</th><th>PO</th><th>Customer</th><th>Date</th><th>Items</th><th>VAT</th><th class="num">Total Gross</th></tr></thead><tbody id="wcsv-tbody"></tbody></table>
@@ -1322,8 +1446,8 @@
       "use strict";
       const $ = (id) => document.getElementById(id);
 
-      const KEYS = { inv:"nam_arms_invoice_queue_v1", pay:"nam_arms_payment_queue_v1", cust:"nam_arms_customers_v1", cfg:"nam_arms_settings_v2", ledger:"nam_arms_open_ledger_v1", csvMap:"nam_arms_csv_map_v1" };
-      const DEFAULT_CFG = { theme:"light", exportDateFmt:"MM/DD/YYYY", defaultEwt:1, keepDate:true, keepCustomer:false, verifiedOnly:false, tallyTarget:"", matchTolerance:1.5, density:1, seenGuide:false, showHints:true, showPhotoViewer:false, showMathStrip:false, showPasteGuides:false, showGapCheck:false, showStickyToggles:false, showFlagTool:false, show7ColCopy:false, showOcrBox:false };
+      const KEYS = { inv:"nam_arms_invoice_queue_v1", pay:"nam_arms_payment_queue_v1", cust:"nam_arms_customers_v1", cfg:"nam_arms_settings_v2", ledger:"nam_arms_open_ledger_v1", fullLedger:"nam_arms_full_ledger_v1", csvMap:"nam_arms_csv_map_v1" };
+      const DEFAULT_CFG = { theme:"light", exportDateFmt:"MM/DD/YYYY", defaultEwt:1, keepDate:true, keepCustomer:false, verifiedOnly:false, tallyTarget:"", matchTolerance:1.5, density:1, seenGuide:false, showHints:true, showPhotoViewer:false, showMathStrip:true, showPasteGuides:false, showGapCheck:false, showStickyToggles:false, showFlagTool:false, show7ColCopy:false, showOcrBox:false, cfgVer:2 };
       const SAMPLE_CUSTOMERS = [
         { id:"sample-1", code:"C0001", name:"ACME", vatStatus:"INCLUSIVE", ewtRate:1, terms:"30 days", isSample:true },
         { id:"sample-2", code:"C0002", name:"GLOB", vatStatus:"ZERO RATED", ewtRate:0, terms:"15 days", isSample:true },
@@ -1342,7 +1466,10 @@
       const load = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } };
       const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-      const state = { view:"dashboard", chartMode:"amounts", invoices:load(KEYS.inv,[]), payments:load(KEYS.pay,[]), customers:load(KEYS.cust,null), openLedger:load(KEYS.ledger,[]), cfg:{...DEFAULT_CFG,...load(KEYS.cfg,{})}, editingInvId:null, editingCustId:null, photos:[], photoIdx:-1, zoom:1, rot:0 };
+      const savedCfg = load(KEYS.cfg,{});
+      const state = { view:"dashboard", chartMode:"amounts", invoices:load(KEYS.inv,[]), payments:load(KEYS.pay,[]), customers:load(KEYS.cust,null), openLedger:load(KEYS.ledger,[]), fullLedger:load(KEYS.fullLedger,[]), cfg:{...DEFAULT_CFG,...savedCfg}, editingInvId:null, editingCustId:null, photos:[], photoIdx:-1, zoom:1, rot:0 };
+      if ((savedCfg.cfgVer || 1) < 2) { state.cfg.showMathStrip = true; state.cfg.cfgVer = 2; save(KEYS.cfg, state.cfg); }
+      if (!Array.isArray(state.fullLedger)) state.fullLedger = [];
       if (!Array.isArray(state.customers)) { state.customers = SAMPLE_CUSTOMERS.map(c => ({...c})); save(KEYS.cust, state.customers); }
 
       const uid = (p) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`;
@@ -1482,6 +1609,10 @@
         $("dash-inv-count").textContent=`${state.invoices.length} invoice${state.invoices.length===1?"":"s"}`;
         $("dash-ver-lbl").textContent=`${ver} verified`; $("dash-ewt-lbl").textContent=`EWT ${php(ewt)}`;
         $("dash-vat-pill").textContent=`VAT ${php(vat)}`;
+        $("dash-tax-before").textContent=php(before);
+        $("dash-tax-vat").textContent=php(vat);
+        $("dash-tax-ewt").textContent=php(ewt);
+        $("dash-tax-net").textContent=php(net);
         $("dash-pay-count").textContent=state.payments.length;
         $("dash-pay-ver").textContent=`${state.payments.filter(p=>p.verified).length} verified`;
 
@@ -1508,7 +1639,156 @@
           const p=r.flagged?`<span class="pill pill-amber"><span class="status-dot" style="background:var(--amber);"></span>Flagged</span>`:(r.verified?`<span class="pill pill-green"><span class="status-dot" style="background:var(--accent);"></span>Verified</span>`:`<span class="pill pill-gray"><span class="status-dot" style="background:var(--text-muted);"></span>Pending</span>`);
           return `<tr><td style="font-weight:600; max-width:200px; overflow:hidden; text-overflow:ellipsis;" title="${esc(r.customer)}">${esc(r.customer)}</td><td class="mono">${esc(r.invoiceNo)}</td><td class="tabular">${esc(fmtDate(r.invoiceDate))}</td><td>${p}</td><td class="num" style="font-weight:600;">${php(r.amount)}</td></tr>`;
         }).join("") : `<tr><td colspan="5" class="empty-row">No invoices queued yet. Click <strong>+ New Invoice</strong> to begin.</td></tr>`;
+
+        renderCompanyBreakdown();
       }
+
+      function getCompanyBreakdownRows() {
+        const payMap = new Map();
+        state.payments.forEach(p => {
+          const k = String(p.invoiceNo||"").trim().toLowerCase();
+          if (!k) return;
+          const prev = payMap.get(k) || { hasFull: false, partial: 0 };
+          const pm = String(p.remarks||"").match(/partial\s*payment\s*\(\s*₱?([\d,]+(?:\.\d+)?)/i);
+          if (pm) prev.partial = r2(prev.partial + parseAmt(pm[1]));
+          else prev.hasFull = true;
+          payMap.set(k, prev);
+        });
+
+        const bySI = new Map();
+        const csvSource = state.fullLedger.length ? state.fullLedger : state.openLedger;
+        csvSource.forEach(r => {
+          const si = String(r.invoiceNo||"").trim();
+          if (!si) return;
+          const total = r2(r.gross || 0);
+          const paidBase = typeof r.paidAmt === "number" ? r.paidAmt : (r.isPaid ? total : 0);
+          bySI.set(si.toLowerCase(), {
+            invoiceNo: si,
+            customer: String(r.customer||"").trim() || "Unspecified",
+            total,
+            collected: r2(Math.min(total, Math.max(0, paidBase)))
+          });
+        });
+
+        state.invoices.forEach(r => {
+          const si = String(r.invoiceNo||"").trim();
+          if (!si) return;
+          const total = r2(calcMath(r.amount, r.vatStatus, r.ewtRate).gross);
+          const existing = bySI.get(si.toLowerCase());
+          bySI.set(si.toLowerCase(), {
+            invoiceNo: si,
+            customer: String(r.customer||"").trim() || existing?.customer || "Unspecified",
+            total,
+            collected: existing ? Math.min(total, existing.collected) : 0
+          });
+        });
+
+        bySI.forEach((rec, key) => {
+          const pay = payMap.get(key);
+          if (pay) {
+            rec.collected = pay.hasFull ? rec.total : r2(Math.min(rec.total, rec.collected + pay.partial));
+          }
+        });
+
+        const coMap = new Map();
+        bySI.forEach(rec => {
+          const label = rec.customer;
+          const key = label.toLowerCase();
+          if (!coMap.has(key)) coMap.set(key, { name: label, count: 0, total: 0, collected: 0, uncollected: 0 });
+          const c = coMap.get(key);
+          c.count++;
+          c.total = r2(c.total + rec.total);
+          c.collected = r2(c.collected + rec.collected);
+          c.uncollected = r2(Math.max(0, c.total - c.collected));
+        });
+        return { rows: Array.from(coMap.values()), csvCount: csvSource.length };
+      }
+
+      function renderCompanyBreakdown() {
+        const { rows, csvCount } = getCompanyBreakdownRows();
+        const q = ($("dash-co-search")?.value || "").trim().toLowerCase();
+        const sort = $("dash-co-sort")?.value || "uncollected";
+        const filtered = rows.filter(r => !q || r.name.toLowerCase().includes(q));
+        filtered.sort((a, b) => {
+          if (sort === "name") return a.name.localeCompare(b.name);
+          if (sort === "total") return b.total - a.total;
+          if (sort === "collected") return b.collected - a.collected;
+          return b.uncollected - a.uncollected || b.total - a.total;
+        });
+
+        const totInv = r2(filtered.reduce((s, r) => s + r.total, 0));
+        const totCol = r2(filtered.reduce((s, r) => s + r.collected, 0));
+        const totUnc = r2(filtered.reduce((s, r) => s + r.uncollected, 0));
+        $("dash-co-tot-inv").textContent = `Invoiced ${php(totInv)}`;
+        $("dash-co-tot-col").textContent = `Collected ${php(totCol)}`;
+        $("dash-co-tot-unc").textContent = `Uncollected ${php(totUnc)}`;
+        $("dash-co-sub").textContent = csvCount
+          ? `${rows.length} companies from ${csvCount} CSV + ${state.invoices.length} queued SI${state.payments.length ? ` · ${state.payments.length} queued payment(s)` : ""}`
+          : (rows.length
+              ? `${rows.length} companies from your queued invoices — load an Invoices CSV for full Paid vs Uncollected history`
+              : "Queued invoices & payments — load your Invoices tab CSV for Paid vs Uncollected totals per company");
+
+        const chart = $("dash-co-chart");
+        if (filtered.length > 0) {
+          chart.classList.remove("hidden");
+          const top = filtered.slice(0, 14);
+          const maxT = Math.max(...top.map(r => r.total), 1);
+          const fmtShort = (v) => v >= 1000000 ? `₱${(v/1000000).toFixed(1)}M` : (v >= 1000 ? `₱${(v/1000).toFixed(0)}k` : `₱${v.toFixed(0)}`);
+          chart.innerHTML = top.map(r => {
+            const totalH = Math.max(10, Math.round((r.total / maxT) * 100));
+            const colH = r.total > 0 ? Math.round((r.collected / r.total) * totalH) : 0;
+            const uncH = Math.max(0, totalH - colH);
+            const tip = `${r.name}\nInvoiced: ${php(r.total)}\nCollected: ${php(r.collected)}\nUncollected: ${php(r.uncollected)}`;
+            return `<button type="button" class="co-bar-col" data-co="${esc(r.name)}" title="${esc(tip)}">
+              <span class="co-bar-val">${esc(fmtShort(r.total))}</span>
+              <span class="co-bar-stack">
+                <span class="co-seg-uncol" style="height:${uncH}px;"></span>
+                <span class="co-seg-col" style="height:${colH}px;"></span>
+              </span>
+              <span class="co-bar-name">${esc(r.name)}</span>
+            </button>`;
+          }).join("");
+        } else {
+          chart.classList.add("hidden");
+          chart.innerHTML = "";
+        }
+
+        const tb = $("dash-co-tbody");
+        tb.innerHTML = filtered.length ? filtered.map(r => {
+          const pct = r.total > 0 ? Math.round((r.collected / r.total) * 100) : 0;
+          return `<tr class="co-row-btn" data-co="${esc(r.name)}" title="Click to open Payment Matcher for ${esc(r.name)}">
+            <td style="font-weight:600; max-width:210px; overflow:hidden; text-overflow:ellipsis;">${esc(r.name)}</td>
+            <td class="num">${r.count}</td>
+            <td class="num" style="font-weight:600;">${php(r.total)}</td>
+            <td class="num" style="color:var(--accent-text); font-weight:600;">${php(r.collected)}</td>
+            <td class="num" style="color:${r.uncollected > 0 ? "var(--amber-text)" : "var(--text-muted)"}; font-weight:${r.uncollected > 0 ? "700" : "500"};">${php(r.uncollected)}</td>
+            <td><span class="co-prog"><span class="co-prog-fill" style="width:${pct}%;"></span></span> <span class="hint tabular">${pct}%</span></td>
+          </tr>`;
+        }).join("") : `<tr><td colspan="6" class="empty-row">No company data yet. Queue invoices or click <strong>Load Invoices CSV</strong>.</td></tr>`;
+      }
+
+      const jumpToCompanyMatcher = (coName) => {
+        if (!coName) return;
+        $("match-customer").value = coName;
+        switchView("payments");
+        $("match-amount").focus();
+        toast(`Payment Matcher filtered to ${coName}.`, "ok");
+      };
+      $("dash-co-search").oninput = renderCompanyBreakdown;
+      $("dash-co-sort").onchange = renderCompanyBreakdown;
+      $("btn-dash-load-csv").onclick = () => $("ledger-csv-input").click();
+      $("dash-co-chart").onclick = (e) => { const b = e.target.closest("[data-co]"); if (b) jumpToCompanyMatcher(b.dataset.co); };
+      $("dash-co-tbody").onclick = (e) => { const tr = e.target.closest("[data-co]"); if (tr) jumpToCompanyMatcher(tr.dataset.co); };
+      $("btn-dash-co-copy").onclick = () => {
+        const { rows } = getCompanyBreakdownRows();
+        if (!rows.length) { toast("No company data to copy.", "warn"); return; }
+        rows.sort((a, b) => b.uncollected - a.uncollected || b.total - a.total);
+        const lines = [
+          `NAM-ARMS Company Breakdown (${fmtDate(todayISO())})`,
+          ...rows.map(r => `- ${r.name} (${r.count} SI): Invoiced ${php(r.total)} | Collected ${php(r.collected)} | Uncollected ${php(r.uncollected)}`)
+        ];
+        copyText(lines.join("\n"), `Copied breakdown for ${rows.length} companies.`);
+      };
       document.querySelectorAll("#dash-chart-mode .seg-btn").forEach(b=>b.onclick=()=>{state.chartMode=b.dataset.mode;document.querySelectorAll("#dash-chart-mode .seg-btn").forEach(x=>x.classList.toggle("active",x===b));renderDashboard();});
       $("dash-tally-input").oninput=(e)=>{state.cfg.tallyTarget=e.target.value;save(KEYS.cfg,state.cfg);renderDashboard();};
       $("btn-dash-bf").onclick=()=>copyInvBatch("bf"); $("btn-dash-lm").onclick=()=>copyInvBatch("lm");
@@ -1576,7 +1856,7 @@
       $("btn-copy-bf").onclick=()=>copyInvBatch("bf"); $("btn-copy-lm").onclick=()=>copyInvBatch("lm"); $("btn-copy-7col").onclick=()=>copyInvBatch("7");
       $("btn-export-inv-csv").onclick=()=>{const rows=getInvRows();if(!rows.length){toast("Queue is empty.","warn");return;}const h=["Invoice ID","PO Number","Invoice No","Customer","Invoice Date","Amount","Amount before VAT","Withholding","VAT","Total Amount","Due Date","VAT Status","Remarks","Payment Date","Payment Method","CR Number","Status","Outstanding Balance","Aging Days","Aging Bucket","Credit Terms","Customer Invoice Sequence","Customer Invoice Key","Invoice Month","Due Alert"];download(`NAM-ARMS_Invoices_${todayISO()}.csv`,[h.map(csvCell).join(","),...rows.map(r=>["",r.poNumber,r.invoiceNo,r.customer,fmtDate(r.invoiceDate),plain(r.amount),"","","","","",r.vatStatus,r.remarks,"","","","","","","","","","","",""].map(csvCell).join(","))].join("\r\n"));toast(`Exported ${rows.length} row(s) (NAM-ARMS A–Y).`,"ok");};
       $("btn-clear-inv").onclick=async()=>{if(state.invoices.length&&await askConfirm("Clear Invoices?",`Remove all ${state.invoices.length} queued invoice(s)?`,"Clear All")){state.invoices=[];save(KEYS.inv,[]);resetInvForm(false);renderInvoices();updateCounts();}};
-      function renderInvoices(){$("inv-queue-sub").textContent=`${state.invoices.length} row${state.invoices.length===1?"":"s"} ready`;const fc=state.invoices.filter(r=>r.flagged).length;$("flag-count").textContent=fc;$("btn-copy-flagged").classList.toggle("hidden",!state.cfg.showFlagTool||fc===0);const tb=$("inv-tbody");if(!state.invoices.length){tb.innerHTML=`<tr><td colspan="8" class="empty-row">No invoices queued yet.</td></tr>`;return;}tb.innerHTML=state.invoices.map(r=>`<tr class="${r.flagged?"flagged-row":(r.verified?"verified-row":"")}"><td><button class="verify-btn ${r.verified?"checked":""}" data-ia="ver" data-id="${r.id}">✓</button></td><td class="mono" style="font-weight:700;">${esc(r.invoiceNo)}</td><td class="mono">${esc(r.poNumber)||"—"}</td><td style="font-weight:600; max-width:190px; overflow:hidden; text-overflow:ellipsis;" title="${esc(r.customer)}">${esc(r.customer)}</td><td class="tabular">${esc(fmtDate(r.invoiceDate))}</td><td><span class="pill pill-gray">${esc(r.vatStatus)}</span></td><td class="num" style="font-weight:700;">${php(r.amount)}</td><td><div style="display:inline-flex; gap:4px;"><button class="btn btn-sm ${r.copiedBF?"btn-primary":"btn-soft"}" data-ia="bf" data-id="${r.id}">${r.copiedBF?"B–F ✓":"B–F"}</button><button class="btn btn-sm ${r.copiedLM?"btn-primary":""}" data-ia="lm" data-id="${r.id}">${r.copiedLM?"L–M ✓":"L–M"}</button>${state.cfg.showFlagTool?`<button class="btn btn-sm ${r.flagged?"btn-danger-soft":""}" data-ia="flag" data-id="${r.id}">${r.flagged?"Unflag":"Flag"}</button>`:""}<button class="btn btn-sm" data-ia="edit" data-id="${r.id}">Edit</button><button class="btn btn-sm btn-danger-soft" data-ia="del" data-id="${r.id}">Del</button></div></td></tr>`).join("");}
+      function renderInvoices(){$("inv-queue-sub").textContent=`${state.invoices.length} row${state.invoices.length===1?"":"s"} ready`;const fc=state.invoices.filter(r=>r.flagged).length;$("flag-count").textContent=fc;$("btn-copy-flagged").classList.toggle("hidden",!state.cfg.showFlagTool||fc===0);const tb=$("inv-tbody");if(!state.invoices.length){tb.innerHTML=`<tr><td colspan="11" class="empty-row">No invoices queued yet.</td></tr>`;return;}tb.innerHTML=state.invoices.map(r=>{const m=calcMath(r.amount,r.vatStatus,r.ewtRate);return`<tr class="${r.flagged?"flagged-row":(r.verified?"verified-row":"")}"><td><button class="verify-btn ${r.verified?"checked":""}" data-ia="ver" data-id="${r.id}">✓</button></td><td class="mono" style="font-weight:700;">${esc(r.invoiceNo)}</td><td class="mono">${esc(r.poNumber)||"—"}</td><td style="font-weight:600; max-width:190px; overflow:hidden; text-overflow:ellipsis;" title="${esc(r.customer)}">${esc(r.customer)}</td><td class="tabular">${esc(fmtDate(r.invoiceDate))}</td><td><span class="pill pill-gray">${esc(r.vatStatus)}</span></td><td class="num" style="font-weight:700;">${php(r.amount)}</td><td class="num">${php(m.before)}</td><td class="num">${php(m.vat)}</td><td class="num">${php(m.ewt)}</td><td><div style="display:inline-flex; gap:4px;"><button class="btn btn-sm ${r.copiedBF?"btn-primary":"btn-soft"}" data-ia="bf" data-id="${r.id}">${r.copiedBF?"B–F ✓":"B–F"}</button><button class="btn btn-sm ${r.copiedLM?"btn-primary":""}" data-ia="lm" data-id="${r.id}">${r.copiedLM?"L–M ✓":"L–M"}</button>${state.cfg.showFlagTool?`<button class="btn btn-sm ${r.flagged?"btn-danger-soft":""}" data-ia="flag" data-id="${r.id}">${r.flagged?"Unflag":"Flag"}</button>`:""}<button class="btn btn-sm" data-ia="edit" data-id="${r.id}">Edit</button><button class="btn btn-sm btn-danger-soft" data-ia="del" data-id="${r.id}">Del</button></div></td></tr>`;}).join("");}
       $("inv-tbody").onclick=async(e)=>{const b=e.target.closest("button[data-ia]");if(!b)return;const r=state.invoices.find(x=>x.id===b.dataset.id);if(!r)return;const a=b.dataset.ia;if(a==="ver"){r.verified=!r.verified;save(KEYS.inv,state.invoices);renderInvoices();}else if(a==="flag"){r.flagged=!r.flagged;save(KEYS.inv,state.invoices);renderInvoices();}else if(a==="bf"){if(await copyText(invBF(r),`Copied SI ${r.invoiceNo} B–F.`)){r.copiedBF=true;save(KEYS.inv,state.invoices);renderInvoices();}}else if(a==="lm"){if(await copyText(invLM(r),`Copied SI ${r.invoiceNo} L–M.`)){r.copiedLM=true;save(KEYS.inv,state.invoices);renderInvoices();}}else if(a==="edit"){state.editingInvId=r.id;$("inv-po").value=r.poNumber||"";$("inv-no").value=r.invoiceNo;$("inv-customer").value=r.customer;$("inv-date").value=r.invoiceDate||todayISO();$("inv-amount").value=plain(r.amount);$("inv-remarks").value=r.remarks||"";setVat(r.vatStatus);$("inv-form-title").textContent=`Editing SI ${r.invoiceNo}`;$("btn-inv-submit").textContent="Save Changes";$("btn-inv-cancel").classList.remove("hidden");window.scrollTo({top:0});}else if(a==="del"&&await askConfirm("Delete Invoice?",`Remove SI ${r.invoiceNo}?`,"Delete")){state.invoices=state.invoices.filter(x=>x.id!==r.id);save(KEYS.inv,state.invoices);renderInvoices();updateCounts();}};
       $("btn-copy-flagged").onclick=()=>{const fl=state.invoices.filter(r=>r.flagged);if(fl.length)copyText(["Please verify these invoice(s):",...fl.map(r=>`- SI ${r.invoiceNo} | ${r.customer} | ${php(r.amount)}`)].join("\n"),`Copied ${fl.length} flagged item(s).`);};
       $("btn-gap-check").onclick=()=>{const sm=$("gap-start").value.trim().match(/^(.*?)(\d+)$/),em=$("gap-end").value.trim().match(/^(.*?)(\d+)$/);if(!sm||!em||sm[1]!==em[1]){$("gap-result").textContent="Enter matching SI range.";return;}const s=+sm[2],en=+em[2],pad=sm[2].length;if(en<s||en-s>500){$("gap-result").textContent="Range must be ascending (≤ 500).";return;}const set=new Set(state.invoices.map(r=>String(r.invoiceNo).trim())),miss=[];for(let n=s;n<=en;n++){const k=sm[1]+String(n).padStart(pad,"0");if(!set.has(k))miss.push(k);}$("gap-result").textContent=miss.length?`${miss.length} missing: ${miss.slice(0,12).join(", ")}${miss.length>12?"…":""}`:"Complete — 0 missing.";};
@@ -1584,26 +1864,93 @@
       /* CSV Parsing & Web Importer */
       function parseCSV(text){const c=String(text||"").replace(/^\uFEFF/,""),rows=[];let row=[],cell="",inQ=false;for(let i=0;i<c.length;i++){const ch=c[i],nx=c[i+1];if(inQ){if(ch==='"'&&nx==='"'){cell+='"';i++;}else if(ch==='"')inQ=false;else cell+=ch;}else{if(ch==='"')inQ=true;else if(ch===','){row.push(cell.trim());cell="";}else if(ch==='\r'&&nx==='\n'){row.push(cell.trim());rows.push(row);row=[];cell="";i++;}else if(ch==='\n'||ch==='\r'){row.push(cell.trim());rows.push(row);row=[];cell="";}else cell+=ch;}}if(cell.length||row.length){row.push(cell.trim());rows.push(row);}return rows.filter(r=>r.some(x=>x!==""));}
       function normDate(raw){const s=String(raw||"").trim();if(!s)return todayISO();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const sl=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);if(sl){const yr=sl[3].length===2?`20${sl[3]}`:sl[3],a=+sl[1],b=+sl[2],mo=a>12?b:a,dy=a>12?a:b;if(mo>=1&&mo<=12&&dy>=1&&dy<=31)return`${yr}-${String(mo).padStart(2,"0")}-${String(dy).padStart(2,"0")}`;}const dt=new Date(s);return Number.isNaN(dt.getTime())?todayISO():`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;}
+      const colLetter=(i)=>{let s="",n=i;while(n>=0){s=String.fromCharCode((n%26)+65)+s;n=Math.floor(n/26)-1;}return s;};
+      const looksLikeHeaderRow=(row)=>{
+        if(!row||!row.length)return false;
+        const kw=/^(s\/?i|inv|invoice|p\.?o|purchase|cust|company|client|sold\s*to|buyer|date|amount|total|selling|line|unit|qty|quantity|vat|tax|status|pay|payment|item|desc|remarks|cr|ewt|withholding|due|balance|aging|net|before|gross|code|tin|address|name|cat|category|deliv|branch|term|credit|id|ref)/i;
+        let hits=0, dataCells=0;
+        for(const cell of row){
+          const s=String(cell||"").trim();
+          if(!s)continue;
+          if(/^[₱]?\d{1,3}(?:,\d{3})*(?:\.\d+)?$/.test(s)||/^\d{4}-\d{2}-\d{2}/.test(s)||/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/.test(s)||/^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{2,4}$/i.test(s)){dataCells++;continue;}
+          if(kw.test(s)&&s.length<=32)hits++;
+        }
+        return hits>=2&&hits>=dataCells;
+      };
       const guessCol=(h,pats,av=[])=>{const low=h.map(x=>String(x||"").toLowerCase().trim());for(const p of pats){const i=low.findIndex(x=>p.test(x)&&!av.some(a=>a.test(x)));if(i>=0)return i;}return -1;};
-      let wcsv={headers:[],rows:[],grouped:[]};
-      const fillSel=(id,h,i,opt=true)=>{$(id).innerHTML=(opt?`<option value="-1">(None)</option>`:"")+h.map((x,k)=>`<option value="${k}">${esc(x||`Col ${k+1}`)}</option>`).join("");$(id).value=String(i);};
+      let wcsv={headers:[],labels:[],rows:[],grouped:[],hasHeader:true};
+      const fillSel=(id,h,i,opt=true)=>{$(id).innerHTML=(opt?`<option value="-1">(None)</option>`:"")+h.map((x,k)=>`<option value="${k}">${esc(x||`Col ${colLetter(k)}`)}</option>`).join("");$(id).value=String(i>=0?i:(opt?-1:0));};
+      function applyWcsvMapping(useSaved){
+        const sv=useSaved?load(KEYS.csvMap,null):null;
+        const defs={
+          si:[[/\bs\/?i\b/,/invoice\s*(no|#|num)?/,/\binv\b/],[]],
+          po:[[/\bp\.?o\.?\b/,/purchase\s*order/],[]],
+          cust:[[/company/,/customer/,/client/,/sold\s*to/,/buyer/],[]],
+          date:[[/invoice\s*date/,/\bdate\b/],[/due/,/pay/,/deliver/]],
+          amt:[[/total\s*price/,/line\s*total/,/selling\s*(total|amount|price)/,/\btotal\b/,/\bamount\b/,/unit\s*price/],[/cost/,/qty/,/quantity/,/before/,/outstanding/,/vat/,/ewt/,/withholding/]],
+          qty:[[/\bqty\b/,/quantity/],[]],
+          vat:[[/\bvat\b/,/tax\s*(type|status)/],[]],
+          status:[[/payment\s*status/,/\bpay(ment)?\b/,/\bstatus\b/],[/vat/,/tax/,/delivery/]]
+        };
+        const idxMap={}, savedHits=[];
+        let usedSaved=0, usedSavedIdx=0;
+        Object.entries(defs).forEach(([k,[pats,av]])=>{
+          let found=-1;
+          if(sv&&wcsv.hasHeader&&sv[k]){
+            const si=wcsv.headers.findIndex(x=>x.toLowerCase()===String(sv[k]).toLowerCase());
+            if(si>=0){found=si;usedSaved++;}
+          }
+          if(found<0&&wcsv.hasHeader)found=guessCol(wcsv.headers,pats,av);
+          if(found<0&&sv&&sv.idx&&typeof sv.idx[k]==="number"&&sv.idx[k]>=0&&sv.idx[k]<wcsv.headers.length){
+            found=sv.idx[k]; usedSavedIdx++; savedHits.push(k);
+          }
+          idxMap[k]=found;
+        });
+        const src=wcsv.hasHeader?wcsv.headers:wcsv.labels;
+        fillSel("wcsv-si",src,idxMap.si,false);
+        fillSel("wcsv-po",src,idxMap.po);
+        fillSel("wcsv-cust",src,idxMap.cust);
+        fillSel("wcsv-date",src,idxMap.date);
+        fillSel("wcsv-amt",src,idxMap.amt,false);
+        fillSel("wcsv-qty",src,idxMap.qty);
+        fillSel("wcsv-vat",src,idxMap.vat);
+        fillSel("wcsv-status",src,idxMap.status);
+        $("wcsv-multiply").checked=(sv&&typeof sv.mult==="boolean")?sv.mult:(/unit\s*price/i.test(wcsv.headers[+$("wcsv-amt").value]||"")&&+$("wcsv-qty").value>=0);
+        if(sv&&typeof sv.skipPaid==="boolean")$("wcsv-skip-paid").checked=sv.skipPaid;
+        if(sv&&typeof sv.skipDup==="boolean")$("wcsv-skip-dup").checked=sv.skipDup;
+
+        const note=$("wcsv-detect-note");
+        note.classList.remove("hidden");
+        if(!wcsv.hasHeader){
+          note.className="warn-box";
+          note.innerHTML=`<span><strong>No header row detected:</strong> Row 1 looks like real data, so all <strong>${wcsv.rows.length}</strong> rows were kept (columns labeled Col A, Col B, ...).${usedSavedIdx?` Restored <strong>${usedSavedIdx}</strong> column position(s) from your last import.`:` Pick columns once and they'll be remembered by position next time.`}</span>`;
+        } else if(usedSaved>0) {
+          note.className="info-box";
+          note.innerHTML=`<span><strong>✓ Auto-mapped from your last import</strong> (${usedSaved} matched header${usedSaved===1?"":"s"}). Just verify the preview and click <strong>Queue Grouped Invoices</strong>.</span>`;
+        } else {
+          note.className="info-box";
+          note.innerHTML=`<span><strong>Auto-detected column headers.</strong> Confirm once — your choices will be saved for every future import.</span>`;
+        }
+        rebuildWcsv();
+      }
       function rebuildWcsv(){const iSi=+$("wcsv-si").value,iPo=+$("wcsv-po").value,iCust=+$("wcsv-cust").value,iDate=+$("wcsv-date").value,iAmt=+$("wcsv-amt").value,iQty=+$("wcsv-qty").value,iVat=+$("wcsv-vat").value,iStatus=+$("wcsv-status").value,mult=$("wcsv-multiply").checked&&iQty>=0,skP=$("wcsv-skip-paid").checked&&iStatus>=0,skD=$("wcsv-skip-dup").checked;if(iSi<0||iAmt<0){$("wcsv-summary").textContent="Select SI # and Selling Amount.";$("wcsv-tbody").innerHTML="";wcsv.grouped=[];return;}const ex=new Set(state.invoices.map(r=>String(r.invoiceNo).toLowerCase())),map=new Map();let sp=0,sd=0;for(const r of wcsv.rows){const si=String(r[iSi]||"").trim();if(!si)continue;if(skP&&/\b(paid|collected|settled|done|closed)\b/i.test(r[iStatus]||"")){sp++;continue;}if(skD&&ex.has(si.toLowerCase())){sd++;continue;}const po=iPo>=0?String(r[iPo]||"").trim():"",cust=iCust>=0?String(r[iCust]||"").trim():"",dateISO=iDate>=0?normDate(r[iDate]):todayISO(),amt=r2(parseAmt(r[iAmt])*(mult?(parseAmt(r[iQty])||1):1)),rv=iVat>=0?String(r[iVat]||"").toUpperCase():"",mc=findCust(cust),vat=/ZERO/.test(rv)?"ZERO RATED":(/EXC/.test(rv)?"EXCLUSIVE":(/INC/.test(rv)?"INCLUSIVE":(mc?mc.vatStatus:"INCLUSIVE"))),k=`${si.toUpperCase()}||${po.toUpperCase()}`;if(!map.has(k))map.set(k,{si,po,cust,dateISO,vat,amount:0,items:0});const g=map.get(k);g.amount=r2(g.amount+amt);g.items++;if(!g.cust&&cust)g.cust=cust;}wcsv.grouped=Array.from(map.values());const tot=wcsv.grouped.reduce((s,x)=>s+x.amount,0);$("wcsv-summary").textContent=`${wcsv.rows.length} rows → ${wcsv.grouped.length} invoice(s) (${php(tot)})${sp?` · ${sp} paid skipped`:""}${sd?` · ${sd} dup skipped`:""}`;$("wcsv-tbody").innerHTML=wcsv.grouped.length?wcsv.grouped.slice(0,40).map(g=>`<tr><td class="mono" style="font-weight:700;">${esc(g.si)}</td><td class="mono">${esc(g.po)||"—"}</td><td>${esc(g.cust)||"—"}</td><td class="tabular">${esc(fmtDate(g.dateISO))}</td><td class="tabular">${g.items}</td><td>${esc(g.vat)}</td><td class="num" style="font-weight:700;">${php(g.amount)}</td></tr>`).join(""):`<tr><td colspan="7" class="empty-row">No matching rows.</td></tr>`;}
       $("btn-open-web-csv").onclick=()=>$("web-csv-input").click();
-      $("web-csv-input").onchange=(e)=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{const p=parseCSV(r.result);if(p.length<2){toast("CSV has no data rows.","warn");return;}wcsv={headers:p[0],rows:p.slice(1),grouped:[]};const sv=load(KEYS.csvMap,null),pick=(k,pats,av=[])=>(sv&&sv[k]&&wcsv.headers.includes(sv[k]))?wcsv.headers.indexOf(sv[k]):guessCol(wcsv.headers,pats,av);fillSel("wcsv-si",wcsv.headers,pick("si",[/\bs\/?i\b/,/invoice\s*(no|#|num)?/,/\binv\b/]),false);fillSel("wcsv-po",wcsv.headers,pick("po",[/\bp\.?o\.?\b/,/purchase\s*order/]));fillSel("wcsv-cust",wcsv.headers,pick("cust",[/company/,/customer/,/client/,/sold\s*to/,/buyer/]));fillSel("wcsv-date",wcsv.headers,pick("date",[/invoice\s*date/,/\bdate\b/],[/due/,/pay/,/deliver/]));fillSel("wcsv-amt",wcsv.headers,pick("amt",[/total\s*price/,/line\s*total/,/selling\s*(total|amount|price)/,/\btotal\b/,/\bamount\b/,/unit\s*price/],[/cost/,/qty/,/quantity/]),false);fillSel("wcsv-qty",wcsv.headers,pick("qty",[/\bqty\b/,/quantity/]));fillSel("wcsv-vat",wcsv.headers,pick("vat",[/\bvat\b/,/tax\s*(type|status)/]));fillSel("wcsv-status",wcsv.headers,pick("status",[/payment\s*status/,/\bpay(ment)?\b/,/\bstatus\b/],[/vat/,/tax/,/delivery/]));$("wcsv-multiply").checked=sv?.mult??(/unit\s*price/i.test(wcsv.headers[+$("wcsv-amt").value]||"")&&+$("wcsv-qty").value>=0);rebuildWcsv();$("web-csv-modal").classList.remove("hidden");};r.readAsText(f);e.target.value="";};
+      $("web-csv-input").onchange=(e)=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{const p=parseCSV(r.result);if(!p.length){toast("CSV has no data rows.","warn");return;}let hi=-1;for(let i=0;i<Math.min(6,p.length);i++){if(looksLikeHeaderRow(p[i])){hi=i;break;}}if(hi>=0){wcsv={hasHeader:true,headers:p[hi],labels:p[hi],rows:p.slice(hi+1),grouped:[]};}else{const maxC=Math.max(...p.slice(0,10).map(x=>x.length));const lbls=Array.from({length:maxC},(_,k)=>{const s=String(p[0][k]||"").trim();return s?`Col ${colLetter(k)} (e.g. ${s.slice(0,18)})`:`Col ${colLetter(k)}`;});wcsv={hasHeader:false,headers:Array.from({length:maxC},(_,k)=>`Col ${colLetter(k)}`),labels:lbls,rows:p,grouped:[]};}applyWcsvMapping(true);$("web-csv-modal").classList.remove("hidden");};r.readAsText(f);e.target.value="";};
+      $("wcsv-auto").onclick=()=>applyWcsvMapping(false);
       ["wcsv-si","wcsv-po","wcsv-cust","wcsv-date","wcsv-amt","wcsv-qty","wcsv-vat","wcsv-status","wcsv-multiply","wcsv-skip-paid","wcsv-skip-dup"].forEach(id=>$(id).onchange=rebuildWcsv);
       ["wcsv-x","wcsv-cancel"].forEach(id=>$(id).onclick=()=>$("web-csv-modal").classList.add("hidden"));
-      $("wcsv-import").onclick=()=>{if(!wcsv.grouped.length)return;const h=wcsv.headers;save(KEYS.csvMap,{si:h[+$("wcsv-si").value]||"",po:h[+$("wcsv-po").value]||"",cust:h[+$("wcsv-cust").value]||"",date:h[+$("wcsv-date").value]||"",amt:h[+$("wcsv-amt").value]||"",qty:h[+$("wcsv-qty").value]||"",vat:h[+$("wcsv-vat").value]||"",status:h[+$("wcsv-status").value]||"",mult:$("wcsv-multiply").checked});wcsv.grouped.forEach(g=>{const mc=findCust(g.cust);state.invoices.push({id:uid("inv"),poNumber:g.po,invoiceNo:g.si,customer:g.cust,invoiceDate:g.dateISO,amount:g.amount,vatStatus:g.vat,ewtRate:mc?(mc.ewtRate??state.cfg.defaultEwt):state.cfg.defaultEwt,remarks:g.items>1?`Imported (${g.items} items)`:"Imported CSV",verified:false,flagged:false,copiedBF:false,copiedLM:false});});save(KEYS.inv,state.invoices);$("web-csv-modal").classList.add("hidden");renderInvoices();updateCounts();toast(`Imported ${wcsv.grouped.length} invoice(s).`,"ok");};
+      $("wcsv-import").onclick=()=>{if(!wcsv.grouped.length)return;const h=wcsv.headers,iSi=+$("wcsv-si").value,iPo=+$("wcsv-po").value,iCust=+$("wcsv-cust").value,iDate=+$("wcsv-date").value,iAmt=+$("wcsv-amt").value,iQty=+$("wcsv-qty").value,iVat=+$("wcsv-vat").value,iStatus=+$("wcsv-status").value;save(KEYS.csvMap,{si:wcsv.hasHeader?(h[iSi]||""):"",po:wcsv.hasHeader?(h[iPo]||""):"",cust:wcsv.hasHeader?(h[iCust]||""):"",date:wcsv.hasHeader?(h[iDate]||""):"",amt:wcsv.hasHeader?(h[iAmt]||""):"",qty:wcsv.hasHeader?(h[iQty]||""):"",vat:wcsv.hasHeader?(h[iVat]||""):"",status:wcsv.hasHeader?(h[iStatus]||""):"",idx:{si:iSi,po:iPo,cust:iCust,date:iDate,amt:iAmt,qty:iQty,vat:iVat,status:iStatus},mult:$("wcsv-multiply").checked,skipPaid:$("wcsv-skip-paid").checked,skipDup:$("wcsv-skip-dup").checked});wcsv.grouped.forEach(g=>{const mc=findCust(g.cust);state.invoices.push({id:uid("inv"),poNumber:g.po,invoiceNo:g.si,customer:g.cust,invoiceDate:g.dateISO,amount:g.amount,vatStatus:g.vat,ewtRate:mc?(mc.ewtRate??state.cfg.defaultEwt):state.cfg.defaultEwt,remarks:g.items>1?`Imported (${g.items} items)`:"Imported CSV",verified:false,flagged:false,copiedBF:false,copiedLM:false});});save(KEYS.inv,state.invoices);$("web-csv-modal").classList.add("hidden");renderInvoices();renderDashboard();updateCounts();toast(`Imported ${wcsv.grouped.length} invoice(s).`,"ok");};
 
       /* Payments & Multi-Invoice Subset-Sum Matcher */
       document.querySelectorAll("#pay-method-seg .seg-btn").forEach(b=>b.onclick=()=>{$("pay-method").value=b.dataset.method;document.querySelectorAll("#pay-method-seg .seg-btn").forEach(x=>x.classList.toggle("active",x===b));});
       $("btn-pay-partial").onclick=()=>{const c=$("pay-remarks").value.trim();if(!/partial/i.test(c))$("pay-remarks").value=c?`${c}; Partial payment (bal: ₱)`:"Partial payment (bal: ₱)";$("pay-remarks").focus();};
       function getMatcherPool(){const bySI=new Map();state.openLedger.forEach(r=>{if(r.invoiceNo)bySI.set(String(r.invoiceNo).toLowerCase(),r);});state.invoices.forEach(r=>{const m=calcMath(r.amount,r.vatStatus,r.ewtRate);bySI.set(String(r.invoiceNo).toLowerCase(),{invoiceNo:r.invoiceNo,customer:r.customer,invoiceDate:r.invoiceDate,gross:m.gross,before:m.before,vat:m.vat,ewt1:r2(m.before*0.01),net0:r2(m.before+m.vat),net1:r2(m.before+m.vat-r2(m.before*0.01)),savedEwt:r.ewtRate??state.cfg.defaultEwt});});return Array.from(bySI.values()).filter(x=>x.gross>0);}
-      function refreshMatcherMeta(){const pool=getMatcherPool();$("match-cust-list").innerHTML=[...new Set(pool.map(x=>x.customer).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}"></option>`).join("");$("btn-clear-ledger").classList.toggle("hidden",state.openLedger.length===0);$("matcher-sub").textContent=state.openLedger.length?`Searching ${pool.length} open invoice(s) (${state.openLedger.length} CSV + ${state.invoices.length} queued).`:`Searching ${pool.length} queued invoice(s). Load your open Invoices CSV to match all unpaid clients.`;}
+      function refreshMatcherMeta(){const pool=getMatcherPool();$("match-cust-list").innerHTML=[...new Set(pool.map(x=>x.customer).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}"></option>`).join("");$("btn-clear-ledger").classList.toggle("hidden",state.openLedger.length===0&&state.fullLedger.length===0);$("matcher-sub").textContent=state.openLedger.length?`Searching ${pool.length} open invoice(s) (${state.openLedger.length} CSV + ${state.invoices.length} queued).`:`Searching ${pool.length} queued invoice(s). Load your open Invoices CSV to match all unpaid clients.`;}
       function findMatches(target,cands,ewtMode){const tol=Math.max(0,Number(state.cfg.matchTolerance??1.5)),results=[],seen=new Set(),pool=cands.slice(0,22),modes=ewtMode==="0"?[0]:(ewtMode==="1"?[1]:["auto",0,1]);for(const mode of modes){const items=pool.map(it=>{const rate=mode==="auto"?(Number(it.savedEwt)===1?1:0):mode;return{it,rate,pay:r2(rate===1?it.net1:it.net0)};}).sort((a,b)=>b.pay-a.pay),n=items.length,sfx=new Array(n+1).fill(0);for(let i=n-1;i>=0;i--)sfx[i]=sfx[i+1]+items[i].pay;let nodes=0;const chosen=[];const dfs=(idx,sum)=>{if(results.length>=6||++nodes>25000)return;const diff=target-sum;if(chosen.length>0&&Math.abs(diff)<=tol){const key=chosen.map(x=>`${x.it.invoiceNo}@${x.rate}`).sort().join("|");if(!seen.has(key)){seen.add(key);results.push({mode,sum:r2(sum),diff:r2(diff),items:[...chosen]});}return;}if(idx>=n||sum>target+tol||sum+sfx[idx]<target-tol)return;chosen.push(items[idx]);dfs(idx+1,sum+items[idx].pay);chosen.pop();dfs(idx+1,sum);};dfs(0,0);}return results.sort((a,b)=>Math.abs(a.diff)-Math.abs(b.diff)||a.items.length-b.items.length).slice(0,5);}
       $("btn-run-match").onclick=()=>{const target=parseAmt($("match-amount").value),out=$("match-results");if(!(target>0)){toast("Enter a deposit or cheque amount.","warn");return;}const cf=$("match-customer").value.trim().toLowerCase(),pool=getMatcherPool().filter(x=>!cf||String(x.customer||"").toLowerCase().includes(cf));out.classList.remove("hidden");if(!pool.length){out.innerHTML=`<div class="warn-box">No open invoices found.</div>`;return;}const matches=findMatches(target,pool,$("match-ewt").value);if(!matches.length){const near=pool.sort((a,b)=>Math.abs(a.net1-target)-Math.abs(b.net1-target)).slice(0,4);out.innerHTML=`<div class="warn-box">No exact match for <strong>${php(target)}</strong>. Closest invoices (check partial payment):</div><div class="table-wrap" style="border:1px solid var(--border);border-radius:12px;"><table><thead><tr><th>SI #</th><th>Customer</th><th class="num">0% EWT</th><th class="num">1% EWT</th><th>Action</th></tr></thead><tbody>${near.map(s=>`<tr><td class="mono" style="font-weight:700;">${esc(s.invoiceNo)}</td><td>${esc(s.customer)}</td><td class="num">${php(s.net0)}</td><td class="num">${php(s.net1)}</td><td><button type="button" class="btn btn-sm" data-psi="${esc(s.invoiceNo)}" data-pbal="${r2(s.net1-target)}">Log Partial</button></td></tr>`).join("")}</tbody></table></div>`;out.querySelectorAll("[data-psi]").forEach(b=>b.onclick=()=>{const bal=Number(b.dataset.pbal);$("pay-inv-no").value=b.dataset.psi;$("pay-remarks").value=`Partial payment (${php(target)})${bal>0?` — rem bal ~${php(bal)}`:""}`;$("pay-cr").focus();});return;}out.innerHTML=matches.map((m,idx)=>{const tag=Math.abs(m.diff)<0.01?`<span class="pill pill-green">Exact match</span>`:`<span class="pill pill-amber">Diff ${m.diff>0?"+":"−"}${php(Math.abs(m.diff))}</span>`;return`<div style="border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--canvas);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><strong>Match ${idx+1} · ${m.items.length} invoice${m.items.length===1?"":"s"}</strong>${tag}<span class="hint">Sum: <strong>${php(m.sum)}</strong></span></div><button type="button" class="btn btn-sm btn-primary" data-qm="${idx}">Queue All ${m.items.length}</button></div><div class="table-wrap"><table><thead><tr><th>SI #</th><th>Customer</th><th>EWT</th><th class="num">Gross</th><th class="num">Payable</th></tr></thead><tbody>${m.items.map(x=>`<tr><td class="mono" style="font-weight:700;">${esc(x.it.invoiceNo)}</td><td>${esc(x.it.customer)}</td><td class="tabular">${x.rate}%</td><td class="num">${php(x.it.gross)}</td><td class="num" style="font-weight:700;">${php(x.pay)}</td></tr>`).join("")}</tbody></table></div></div>`;}).join("");out.querySelectorAll("[data-qm]").forEach(b=>b.onclick=()=>{const picked=matches[+b.dataset.qm];if(!picked)return;const pDate=$("pay-date").value||todayISO(),pMethod=$("pay-method").value,pCr=$("pay-cr").value.trim(),note=picked.items.length>1?`Batch payment ${php(target)} (${picked.items.length} SIs)`:`Matched ${php(target)}`;picked.items.forEach(x=>state.payments.push({id:uid("pay"),invoiceNo:x.it.invoiceNo,paymentDate:pDate,paymentMethod:pMethod,crNumber:pCr,remarks:note,verified:false}));save(KEYS.pay,state.payments);renderPayments();updateCounts();toast(`Queued ${picked.items.length} payment(s).`,"ok");});};
       $("btn-open-ledger-csv").onclick=()=>$("ledger-csv-input").click();
-      $("btn-clear-ledger").onclick=()=>{state.openLedger=[];save(KEYS.ledger,[]);refreshMatcherMeta();$("match-results").classList.add("hidden");toast("Cleared CSV ledger.","ok");};
-      $("ledger-csv-input").onchange=(e)=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{const p=parseCSV(r.result);if(p.length<2)return;let hi=0;for(let i=0;i<Math.min(6,p.length);i++)if(/invoice\s*no|si\s*#/i.test(p[i].join(" "))&&/customer|company/i.test(p[i].join(" "))){hi=i;break;}const h=p[hi],iSi=guessCol(h,[/^invoice\s*no$/i,/\bs\/?i\b/,/invoice/]),iCust=guessCol(h,[/^customer$/i,/company/,/client/]),iDate=guessCol(h,[/invoice\s*date/,/\bdate\b/],[/due/,/pay/]),iAmt=guessCol(h,[/^amount$/i,/line\s*total/,/total\s*price/,/\btotal\b/],[/before/,/cost/,/outstanding/]),iVat=guessCol(h,[/vat\s*status/,/\bvat\b/]),iOut=guessCol(h,[/outstanding/]),iStatus=guessCol(h,[/^status$/i,/payment\s*status/],[/vat/]),iBefore=guessCol(h,[/amount\s*before\s*vat/]),iWht=guessCol(h,[/withholding/,/\bewt\b/]);if(iSi<0||(iAmt<0&&iOut<0)){toast("Could not detect SI # & Amount.","warn");return;}const out=[];for(const row of p.slice(hi+1)){const si=String(row[iSi]||"").trim();if(!si)continue;if(iStatus>=0&&/\b(paid|collected|settled)\b/i.test(row[iStatus]||""))continue;const ov=iOut>=0?parseAmt(row[iOut]):0;if(iOut>=0&&row[iOut]!==""&&ov<=0)continue;const cust=iCust>=0?String(row[iCust]||"").trim():"",vr=iVat>=0?String(row[iVat]||"").toUpperCase():"INCLUSIVE",vs=/ZERO/.test(vr)?"ZERO RATED":(/EXC/.test(vr)?"EXCLUSIVE":"INCLUSIVE"),gross=iAmt>=0?parseAmt(row[iAmt]):ov,mc=findCust(cust),m=calcMath(gross,vs,mc?mc.ewtRate:state.cfg.defaultEwt),before=(iBefore>=0&&parseAmt(row[iBefore])>0)?parseAmt(row[iBefore]):m.before,vatAmt=vs==="ZERO RATED"?0:r2(before*0.12),wht=iWht>=0?parseAmt(row[iWht]):0,ewt1=r2(before*0.01);out.push({invoiceNo:si,customer:cust,invoiceDate:iDate>=0?normDate(row[iDate]):"",gross:r2(gross),before:r2(before),vat:r2(vatAmt),ewt1,net0:r2(before+vatAmt),net1:r2(before+vatAmt-ewt1),savedEwt:wht>0?1:(mc?mc.ewtRate:0)});}state.openLedger=out;save(KEYS.ledger,out);refreshMatcherMeta();toast(`Loaded ${out.length} open invoice(s).`,"ok");};r.readAsText(f);e.target.value="";};
+      $("btn-clear-ledger").onclick=()=>{state.openLedger=[];state.fullLedger=[];save(KEYS.ledger,[]);save(KEYS.fullLedger,[]);refreshMatcherMeta();renderCompanyBreakdown();$("match-results").classList.add("hidden");toast("Cleared CSV ledger.","ok");};
+      $("ledger-csv-input").onchange=(e)=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{const p=parseCSV(r.result);if(p.length<2)return;let hi=0;for(let i=0;i<Math.min(6,p.length);i++)if(/invoice\s*no|si\s*#/i.test(p[i].join(" "))&&/customer|company/i.test(p[i].join(" "))){hi=i;break;}const h=p[hi],iSi=guessCol(h,[/^invoice\s*no$/i,/\bs\/?i\b/,/invoice/]),iCust=guessCol(h,[/^customer$/i,/company/,/client/]),iDate=guessCol(h,[/invoice\s*date/,/\bdate\b/],[/due/,/pay/]),iAmt=guessCol(h,[/^amount$/i,/line\s*total/,/total\s*price/,/\btotal\b/],[/before/,/cost/,/outstanding/]),iVat=guessCol(h,[/vat\s*status/,/\bvat\b/]),iOut=guessCol(h,[/outstanding/]),iStatus=guessCol(h,[/^status$/i,/payment\s*status/],[/vat/]),iBefore=guessCol(h,[/amount\s*before\s*vat/]),iWht=guessCol(h,[/withholding/,/\bewt\b/]);if(iSi<0||(iAmt<0&&iOut<0)){toast("Could not detect SI # & Amount.","warn");return;}const openOut=[],allOut=[];for(const row of p.slice(hi+1)){const si=String(row[iSi]||"").trim();if(!si)continue;const isPaidStatus=iStatus>=0&&/\b(paid|collected|settled)\b/i.test(row[iStatus]||"");const hasOut=iOut>=0&&row[iOut]!=="";const ov=hasOut?parseAmt(row[iOut]):0;const cust=iCust>=0?String(row[iCust]||"").trim():"",vr=iVat>=0?String(row[iVat]||"").toUpperCase():"INCLUSIVE",vs=/ZERO/.test(vr)?"ZERO RATED":(/EXC/.test(vr)?"EXCLUSIVE":"INCLUSIVE"),gross=iAmt>=0?parseAmt(row[iAmt]):ov,mc=findCust(cust),m=calcMath(gross,vs,mc?mc.ewtRate:state.cfg.defaultEwt),before=(iBefore>=0&&parseAmt(row[iBefore])>0)?parseAmt(row[iBefore]):m.before,vatAmt=vs==="ZERO RATED"?0:r2(before*0.12),wht=iWht>=0?parseAmt(row[iWht]):0,ewt1=r2(before*0.01),isPaid=isPaidStatus||(hasOut&&ov<=0);const netTarget=r2(before+vatAmt-(wht>0?wht:(mc&&Number(mc.ewtRate)===1?ewt1:0)));const paidAmt=isPaid?r2(gross):(hasOut?r2(Math.max(0,gross-Math.min(gross,ov))):0);const rec={invoiceNo:si,customer:cust,invoiceDate:iDate>=0?normDate(row[iDate]):"",gross:r2(gross),before:r2(before),vat:r2(vatAmt),ewt1,net0:r2(before+vatAmt),net1:r2(before+vatAmt-ewt1),savedEwt:wht>0?1:(mc?mc.ewtRate:0),isPaid,paidAmt,outstanding:hasOut?r2(Math.max(0,ov)):(isPaid?0:netTarget)};allOut.push(rec);if(!isPaid)openOut.push(rec);}state.openLedger=openOut;state.fullLedger=allOut;save(KEYS.ledger,openOut);save(KEYS.fullLedger,allOut);refreshMatcherMeta();renderCompanyBreakdown();toast(`Loaded ${allOut.length} invoice(s) (${openOut.length} open, ${allOut.length-openOut.length} collected).`,"ok");};r.readAsText(f);e.target.value="";};
       const refreshPayList=()=>{$("pay-inv-list").innerHTML=getMatcherPool().map(r=>`<option value="${esc(r.invoiceNo)}">${esc(r.customer)} · ${php(r.gross)}</option>`).join("");};
       $("pay-inv-no").oninput=()=>{const m=getMatcherPool().find(r=>String(r.invoiceNo).toLowerCase()===$("pay-inv-no").value.trim().toLowerCase()),lk=$("pay-lookup");if(m){lk.textContent=`${m.customer} · 0% EWT: ${php(m.net0)} | 1% EWT: ${php(m.net1)}`;lk.classList.remove("hidden");}else lk.classList.add("hidden");};
       $("btn-pay-reset").onclick=()=>{$("pay-inv-no").value="";$("pay-cr").value="";$("pay-remarks").value="";$("pay-date").value=todayISO();$("pay-lookup").classList.add("hidden");};
@@ -1624,7 +1971,7 @@
       function renderCustomers(){const q=$("cust-search").value.trim().toLowerCase(),list=state.customers.filter(c=>!q||(c.name||"").toLowerCase().includes(q)||(c.code||"").toLowerCase().includes(q));$("cust-count-sub").textContent=`${state.customers.length} client${state.customers.length===1?"":"s"}`;$("cust-tbody").innerHTML=list.length?list.map(c=>`<tr><td style="font-weight:600;">${esc(c.name)}</td><td class="mono">${esc(c.code)}</td><td>${esc(c.vatStatus)}</td><td class="tabular">${c.ewtRate??0}%</td><td>${esc(c.terms)||"—"}</td><td><div style="display:inline-flex;gap:4px;"><button class="btn btn-sm" data-ca="edit" data-id="${c.id}">Edit</button><button class="btn btn-sm btn-danger-soft" data-ca="del" data-id="${c.id}">Del</button></div></td></tr>`).join(""):`<tr><td colspan="6" class="empty-row">No clients found.</td></tr>`;}
       $("cust-tbody").onclick=async(e)=>{const b=e.target.closest("button[data-ca]");if(!b)return;const c=state.customers.find(x=>x.id===b.dataset.id);if(!c)return;if(b.dataset.ca==="edit"){state.editingCustId=c.id;$("cust-form-title").textContent=`Edit ${c.name}`;$("cust-name").value=c.name;$("cust-code").value=c.code;$("cust-terms").value=c.terms||"";$("cust-vat").value=c.vatStatus;$("cust-ewt").value=String(c.ewtRate??0);$("btn-cust-cancel").classList.remove("hidden");}else if(await askConfirm("Delete Client?",`Remove ${c.name}?`,"Delete")){state.customers=state.customers.filter(x=>x.id!==c.id);save(KEYS.cust,state.customers);renderCustomers();}};
       $("btn-export-cust-csv").onclick=()=>{if(!state.customers.length)return;const h=["Customer Code","Customer Name","EWT","VAT","Status","Person-in-Charge","Company Name","Address","TIN","Collection Date","Collection Time","MOP","Contact Person","Contact Number","Email","Remarks","Credit Terms"];download(`NAM-ARMS_Customers_${todayISO()}.csv`,[h.map(csvCell).join(","),...state.customers.map(c=>[c.code,c.name,(c.ewtRate??0)>0?`${c.ewtRate}%`:"",c.vatStatus==="ZERO RATED"?"":"12%",c.vatStatus,"","","","","","","","","","","",c.terms||""].map(csvCell).join(","))].join("\r\n"));toast("Exported Customers (A–Q).","ok");};
-      const parseImp=()=>$("import-text").value.trim().split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.includes("\t")?l.split("\t").map(s=>s.trim()):l.split(",").map(s=>s.trim()),j=p.join(" ").toUpperCase();return{id:uid("c"),code:p[0]||"",name:p[1]||p[0],ewtRate:Number((p.find(x=>/^\d+(\.\d+)?%$/.test(x))||"0%").replace("%",""))||0,vatStatus:/ZERO/.test(j)?"ZERO RATED":(/EXC/.test(j)?"EXCLUSIVE":"INCLUSIVE"),terms:p.find(x=>/day|cod/i.test(x))||"",isSample:false};});
+      const parseImp=()=>$("import-text").value.trim().split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.includes("\t")?l.split("\t").map(s=>s.trim()):l.split(",").map(s=>s.trim())).filter((p,i)=>{if(i>0)return true;const j=p.join(" ").toLowerCase();return !(/\b(customer\s*code|customer\s*name|short\s*name|credit\s*terms)\b/.test(j)||(/^(code|id)$/i.test(p[0]||"")&&/name|ewt|vat/i.test(j)));}).map(p=>{const j=p.join(" ").toUpperCase();return{id:uid("c"),code:p[0]||"",name:p[1]||p[0],ewtRate:Number((p.find(x=>/^\d+(\.\d+)?%$/.test(x))||"0%").replace("%",""))||0,vatStatus:/ZERO/.test(j)?"ZERO RATED":(/EXC/.test(j)?"EXCLUSIVE":"INCLUSIVE"),terms:p.find(x=>/day|cod/i.test(x))||"",isSample:false};});
       $("btn-open-import-cust").onclick=()=>{$("import-modal").classList.remove("hidden");$("import-count").textContent="0 rows detected";};
       ["import-x","import-cancel"].forEach(id=>$(id).onclick=()=>$("import-modal").classList.add("hidden"));
       $("import-text").oninput=()=>$("import-count").textContent=`${parseImp().length} rows detected`;
@@ -1635,9 +1982,9 @@
       $("pref-date-fmt").onchange=(e)=>{state.cfg.exportDateFmt=e.target.value;save(KEYS.cfg,state.cfg);};
       $("pref-ewt").onchange=(e)=>{state.cfg.defaultEwt=Number(e.target.value)||0;save(KEYS.cfg,state.cfg);updateInvHelpers();};
       $("btn-remove-samples").onclick=()=>{state.customers=state.customers.filter(c=>!c.isSample);save(KEYS.cust,state.customers);renderCustomers();toast("Sample clients removed.","ok");};
-      $("btn-backup").onclick=()=>{download(`NAM-ARMS_Backup_${todayISO()}.json`,JSON.stringify({invoices:state.invoices,payments:state.payments,customers:state.customers,openLedger:state.openLedger,cfg:state.cfg},null,2),"application/json");toast("Backup downloaded.","ok");};
+      $("btn-backup").onclick=()=>{download(`NAM-ARMS_Backup_${todayISO()}.json`,JSON.stringify({invoices:state.invoices,payments:state.payments,customers:state.customers,openLedger:state.openLedger,fullLedger:state.fullLedger,cfg:state.cfg},null,2),"application/json");toast("Backup downloaded.","ok");};
       $("btn-restore").onclick=()=>$("restore-input").click();
-      $("restore-input").onchange=(e)=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(String(r.result));if(Array.isArray(d.invoices))state.invoices=d.invoices;if(Array.isArray(d.payments))state.payments=d.payments;if(Array.isArray(d.customers))state.customers=d.customers;if(Array.isArray(d.openLedger))state.openLedger=d.openLedger;if(d.cfg)state.cfg={...DEFAULT_CFG,...d.cfg};save(KEYS.inv,state.invoices);save(KEYS.pay,state.payments);save(KEYS.cust,state.customers);save(KEYS.ledger,state.openLedger);save(KEYS.cfg,state.cfg);applyTheme();applyPrefs();renderDashboard();renderInvoices();renderPayments();refreshMatcherMeta();renderCustomers();renderSettings();toast("Backup restored.","ok");}catch{toast("Invalid backup file.","err");}};r.readAsText(f);e.target.value="";};
+      $("restore-input").onchange=(e)=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(String(r.result));if(Array.isArray(d.invoices))state.invoices=d.invoices;if(Array.isArray(d.payments))state.payments=d.payments;if(Array.isArray(d.customers))state.customers=d.customers;if(Array.isArray(d.openLedger))state.openLedger=d.openLedger;if(Array.isArray(d.fullLedger))state.fullLedger=d.fullLedger;if(d.cfg)state.cfg={...DEFAULT_CFG,...d.cfg};save(KEYS.inv,state.invoices);save(KEYS.pay,state.payments);save(KEYS.cust,state.customers);save(KEYS.ledger,state.openLedger);save(KEYS.fullLedger,state.fullLedger);save(KEYS.cfg,state.cfg);applyTheme();applyPrefs();renderDashboard();renderInvoices();renderPayments();refreshMatcherMeta();renderCustomers();renderSettings();toast("Backup restored.","ok");}catch{toast("Invalid backup file.","err");}};r.readAsText(f);e.target.value="";};
 
       document.addEventListener("paste",(e)=>{const imgs=Array.from(e.clipboardData?.items||[]).filter(i=>i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);if(imgs.length){e.preventDefault();state.cfg.showPhotoViewer=true;save(KEYS.cfg,state.cfg);applyPrefs();loadFiles(imgs);if(state.view!=="invoices")switchView("invoices");}});
 
