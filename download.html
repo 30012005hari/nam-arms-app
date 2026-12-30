@@ -145,7 +145,7 @@
 <body>
   <main class="wrap">
     <section class="hero">
-      <span class="badge">v1.0.0 · Local &amp; Privacy-First</span>
+      <span class="badge">v1.1.0 · Local &amp; Google Sheet Sync</span>
       <h1>NAM-ARMS Downloads</h1>
       <p class="sub">
         All your invoice data stays stored privately in your own browser or device — nothing is sent to any server.
@@ -168,7 +168,7 @@
           <h2>Android APK</h2>
           <p>Fully offline companion app with zero internet permission and native clipboard &amp; Downloads export.</p>
         </div>
-        <a class="btn" href="https://github.com/30012005hari/nam-arms-app/releases/download/v1.0.0/NAM-ARMS.apk">Download APK</a>
+        <a class="btn" href="https://github.com/30012005hari/nam-arms-app/releases/download/v1.1.0/NAM-ARMS.apk">Download APK</a>
       </article>
 
       <article class="card">
@@ -177,23 +177,69 @@
           <h2>Windows App (.exe)</h2>
           <p>Standalone launcher with app window mode and no installation or Python required.</p>
         </div>
-        <a class="btn" href="https://github.com/30012005hari/nam-arms-app/releases/download/v1.0.0/NAM-ARMS.exe">Download EXE</a>
+        <a class="btn" href="https://github.com/30012005hari/nam-arms-app/releases/download/v1.1.0/NAM-ARMS.exe">Download EXE</a>
       </article>
+    </section>
+
+    <section class="notes" style="margin-bottom:18px;">
+      <h3>Google Sheet Live Sync (1-Time Setup, ~3 Mins)</h3>
+      <p style="margin:0 0 10px; color:var(--muted); font-size:13.5px;">
+        Links your <strong>company laptop, home laptop, and phone browser</strong> directly to your own Google Sheet — protected by your private PIN.
+      </p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <button type="button" class="btn" id="btn-copy-gs" style="cursor:pointer;">Copy Apps Script Code</button>
+        <a class="btn btn-ghost" href="NAM-ARMS_AppsScript.gs" download>Download .gs File</a>
+      </div>
+      <div id="copy-gs-msg" style="font-size:13px; font-weight:600; color:var(--brand); margin-bottom:8px; display:none;"></div>
+      <ol style="margin:0; padding-left:18px; color:var(--muted); font-size:13.5px;">
+        <li>Click <strong>Copy Apps Script Code</strong> above.</li>
+        <li>Open your <strong>NAM-ARMS</strong> Google Sheet → <strong>Extensions → Apps Script</strong>, replace any code there, and press <strong>Save</strong>.</li>
+        <li>Refresh your Sheet → click <strong>NAM-ARMS → Set / Change Sync PIN</strong> and choose a PIN (4+ characters).</li>
+        <li>Back in Apps Script: <strong>Deploy → New deployment → Web app</strong> (Execute as <em>Me</em>, Who has access <em>Anyone</em>) → copy the <code>/exec</code> URL.</li>
+        <li>Open the <strong>Web App</strong> → <strong>Tools (≡) → Defaults &amp; Backup → Google Sheet Live Sync</strong>, paste the URL + PIN, and click <strong>Test &amp; Save</strong> on each device once!</li>
+      </ol>
     </section>
 
     <section class="notes">
       <h3>Quick Setup Tips</h3>
       <ul>
-        <li><strong>Google Sheet Live Sync (optional):</strong> Download <a href="NAM-ARMS_AppsScript.gs" download>NAM-ARMS_AppsScript.gs</a> to link your company laptop, home laptop, and phone privately through your own Google Sheet (instructions inside <em>Defaults &amp; Backup → Google Sheet Live Sync</em>).</li>
+        <li><strong>Phone tip:</strong> Bookmark the Web App link on your phone for live sync (the Android <code>.apk</code> intentionally stays 100% offline with zero internet permission).</li>
         <li><strong>Windows EXE:</strong> If Windows SmartScreen pops up on first launch, click <em>More info → Run anyway</em>. (Optional <a href="https://github.com/30012005hari/nam-arms-app/releases/download/v1.0.0/NAM-ARMS-Windows.zip">launcher scripts .zip</a> is also available.)</li>
         <li><strong>Android APK:</strong> Open the downloaded <code>NAM-ARMS.apk</code>, tap <em>Settings → Allow from this source</em> if prompted, then install.</li>
-        <li><strong>Data &amp; Backup:</strong> Use <em>Settings → Defaults &amp; Backup</em> inside the app to export/import your JSON backup when switching devices.</li>
+        <li><strong>Data &amp; Backup:</strong> Use <em>Settings → Defaults &amp; Backup</em> inside the app to export/import your JSON backup anytime.</li>
       </ul>
     </section>
 
     <p class="footer">
-      All downloads hosted on <a href="https://github.com/30012005hari/nam-arms-app/releases/tag/v1.0.0">GitHub Releases (v1.0.0)</a>
+      All releases hosted on <a href="https://github.com/30012005hari/nam-arms-app/releases/tag/v1.1.0">GitHub Releases (v1.1.0)</a> · <a href="https://github.com/30012005hari/nam-arms-app/blob/main/CHANGELOG.md">Changelog</a>
     </p>
   </main>
+  <script>
+    document.getElementById('btn-copy-gs').addEventListener('click', async () => {
+      const msg = document.getElementById('copy-gs-msg');
+      msg.style.display = 'block';
+      try {
+        const res = await fetch('NAM-ARMS_AppsScript.gs');
+        const text = await res.text();
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        msg.style.color = '#12613e';
+        msg.textContent = 'Copied! Now paste it into Extensions → Apps Script in your Google Sheet and click Save.';
+      } catch (err) {
+        msg.style.color = '#991b1b';
+        msg.textContent = 'Could not copy automatically — click "Download .gs File" instead.';
+      }
+    });
+  </script>
 </body>
 </html>
