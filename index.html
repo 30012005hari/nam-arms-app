@@ -611,6 +611,30 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
 
+    /* Invoice Lookup (Payment Entry style) */
+    .lookup-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .lookup-card {
+      margin-top: 10px; border: 1px solid var(--border); border-radius: 14px;
+      padding: 13px 15px; background: var(--canvas);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .lookup-card.paid { border-color: var(--accent); background: var(--accent-soft); }
+    .lookup-card.open { border-color: var(--amber-border); background: var(--amber-soft); }
+    .lookup-card.missing { border-color: var(--danger); background: var(--danger-soft); }
+    .lookup-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .lookup-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .lookup-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .lookup-lbl { font-size: 10.5px; font-weight: 600; color: var(--text-muted); }
+    .lookup-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lookup-alt { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+    .lookup-alt-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); cursor: pointer; text-align: left; width: 100%; color: inherit;
+    }
+    .lookup-alt-item:hover { background: var(--surface-hover); }
+    @media (max-width: 640px) { .lookup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
     .verify-btn {
       width: 24px; height: 24px; border-radius: 999px;
       border: 1.5px solid var(--border-strong); background: var(--surface);
@@ -946,6 +970,7 @@
           <h1 class="page-title">Welcome Back, <span>Ally</span></h1>
           <div class="page-actions">
             <div class="date-pill" id="dash-date">Today</div>
+            <button class="btn" id="btn-dash-check-si">Check SI#</button>
             <button class="btn" data-jump="invoices">+ New Invoice</button>
           </div>
         </div>
@@ -1244,6 +1269,22 @@
             <button class="btn btn-danger-soft hidden" id="btn-clear-ledger">Clear CSV</button>
             <input type="file" id="ledger-csv-input" accept=".csv,text/csv" class="hidden" />
           </div>
+        </div>
+
+        <div class="card" id="card-si-lookup">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Check Invoice (Payment Entry)</h3>
+              <p class="card-sub" id="lookup-sub">Type an SI# (e.g. 1000) to check if it's already encoded — Paid or Unpaid.</p>
+            </div>
+            <button type="button" class="pill pill-gray" id="btn-lookup-last" style="border:none; cursor:pointer; font-weight:700;" title="Click to inspect latest encoded SI#">Last SI: —</button>
+          </div>
+          <div class="lookup-bar">
+            <input type="search" id="lookup-si" class="input mono" placeholder="Enter Invoice / SI # (e.g. 1000)" list="lookup-si-list" style="flex:1; min-width:190px; font-weight:700;" />
+            <datalist id="lookup-si-list"></datalist>
+            <button type="button" class="btn" id="btn-lookup-clear">Clear</button>
+          </div>
+          <div id="lookup-result" class="hidden"></div>
         </div>
 
         <div class="card">
@@ -1944,15 +1985,101 @@
       /* Payments & Multi-Invoice Subset-Sum Matcher */
       document.querySelectorAll("#pay-method-seg .seg-btn").forEach(b=>b.onclick=()=>{$("pay-method").value=b.dataset.method;document.querySelectorAll("#pay-method-seg .seg-btn").forEach(x=>x.classList.toggle("active",x===b));});
       $("btn-pay-partial").onclick=()=>{const c=$("pay-remarks").value.trim();if(!/partial/i.test(c))$("pay-remarks").value=c?`${c}; Partial payment (bal: ₱)`:"Partial payment (bal: ₱)";$("pay-remarks").focus();};
+      $("btn-dash-check-si").onclick=()=>{switchView("payments");setTimeout(()=>{$("lookup-si").focus();$("lookup-si").select?.();},60);};
+      function getAllEncodedInvoices(){
+        const payMap=new Map();
+        state.payments.forEach(p=>{const k=String(p.invoiceNo||"").trim().toLowerCase();if(!k)return;const prev=payMap.get(k)||{hasFull:false,partial:0,date:p.paymentDate,cr:p.crNumber};const pm=String(p.remarks||"").match(/partial\s*payment\s*\(\s*₱?([\d,]+(?:\.\d+)?)/i);if(pm)prev.partial=r2(prev.partial+parseAmt(pm[1]));else prev.hasFull=true;payMap.set(k,prev);});
+        const map=new Map();
+        const csvSrc=state.fullLedger.length?state.fullLedger:state.openLedger;
+        csvSrc.forEach(r=>{
+          const si=String(r.invoiceNo||"").trim(); if(!si)return;
+          const gross=r2(r.gross||0), before=r2(r.before||0), vat=r2(r.vat||0);
+          const ewt=r2(r.ewtAmt??((r.savedEwt===1)?r.ewt1:0));
+          const isPaid=Boolean(r.isPaid);
+          const out=typeof r.outstanding==="number"?r2(r.outstanding):(isPaid?0:r2(before+vat-ewt));
+          map.set(si.toLowerCase(),{invoiceNo:si,customer:r.customer||"Unspecified",invoiceDate:r.invoiceDate||"",dueDate:r.dueDate||"",gross,before,vat,ewt,isPaid,outstanding:isPaid?0:out,statusLabel:r.statusLabel||(isPaid?"Paid":"Unpaid"),source:"CSV"});
+        });
+        state.invoices.forEach(r=>{
+          const si=String(r.invoiceNo||"").trim(); if(!si)return;
+          const m=calcMath(r.amount,r.vatStatus,r.ewtRate);
+          const prev=map.get(si.toLowerCase());
+          map.set(si.toLowerCase(),{invoiceNo:si,customer:r.customer||prev?.customer||"Unspecified",invoiceDate:r.invoiceDate||prev?.invoiceDate||"",dueDate:prev?.dueDate||"",gross:m.gross,before:m.before,vat:m.vat,ewt:m.ewt,isPaid:false,outstanding:m.net,statusLabel:"Queued",source:prev?"CSV + Queued":"Queued"});
+        });
+        map.forEach((rec,k)=>{
+          const p=payMap.get(k);
+          if(p){
+            if(p.hasFull){rec.isPaid=true;rec.outstanding=0;rec.statusLabel="Paid (Queued)";rec.source=rec.source.includes("Payment")?rec.source:`${rec.source} + Payment`;}
+            else if(p.partial>0){rec.outstanding=r2(Math.max(0,rec.outstanding-p.partial));rec.statusLabel=rec.outstanding<=0.01?"Paid (Queued)":"Partial (Queued)";if(rec.outstanding<=0.01)rec.isPaid=true;rec.source=`${rec.source} + Payment`;}
+          }
+        });
+        return { list:Array.from(map.values()), map, csvCount:csvSrc.length };
+      }
+      const normSI=(s)=>String(s||"").trim().toLowerCase().replace(/^0+(?=\d)/,"");
+      function renderInvoiceLookup(){
+        const inp=$("lookup-si"), out=$("lookup-result"), btnLast=$("btn-lookup-last");
+        if(!inp||!out)return;
+        const {list,csvCount}=getAllEncodedInvoices();
+        $("lookup-sub").textContent=list.length
+          ? `Checking ${list.length} encoded invoice(s) (${csvCount} CSV + ${state.invoices.length} queued — Paid & Unpaid).`
+          : "No invoices loaded yet. Queue invoices or load your Invoices CSV to check if an SI# is encoded.";
+        $("lookup-si-list").innerHTML=list.slice(0,250).map(r=>`<option value="${esc(r.invoiceNo)}">${esc(r.customer)} · ${r.isPaid?"Paid":"Open"} · ${php(r.gross)}</option>`).join("");
+        let latest=null, bestNum=-1;
+        list.forEach(r=>{const m=String(r.invoiceNo).match(/(\d+)$/);const n=m?parseInt(m[1],10):-1;if(n>bestNum){bestNum=n;latest=r;}});
+        if(latest){btnLast.textContent=`Last SI: #${latest.invoiceNo}`;btnLast.dataset.si=latest.invoiceNo;btnLast.className="pill pill-green";}
+        else{btnLast.textContent="Last SI: —";btnLast.dataset.si="";btnLast.className="pill pill-gray";}
+
+        const q=inp.value.trim();
+        if(!q){out.classList.add("hidden");out.innerHTML="";return;}
+        out.classList.remove("hidden");
+        const ql=q.toLowerCase(), qn=normSI(q);
+        const exact=list.find(r=>r.invoiceNo.toLowerCase()===ql||normSI(r.invoiceNo)===qn);
+        const partials=list.filter(r=>r!==exact&&(r.invoiceNo.toLowerCase().includes(ql)||normSI(r.invoiceNo).includes(qn))).slice(0,8);
+
+        if(exact){
+          const cls=exact.isPaid?"paid":"open";
+          const badge=exact.isPaid?`<span class="pill pill-green">✓ Encoded · ${esc(exact.statusLabel)}</span>`:`<span class="pill pill-amber">Encoded · ${esc(exact.statusLabel)}</span>`;
+          const action=exact.isPaid?""
+            :`<button type="button" class="btn btn-sm btn-primary" data-lk-pay="${esc(exact.invoiceNo)}">Log Payment</button>`;
+          out.innerHTML=`<div class="lookup-card ${cls}">
+            <div class="lookup-head">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong class="mono" style="font-size:15px;">SI #${esc(exact.invoiceNo)}</strong>${badge}<span class="hint">${esc(exact.source)}</span></div>
+              ${action}
+            </div>
+            <div class="lookup-grid">
+              <div class="lookup-cell"><span class="lookup-lbl">Customer</span><span class="lookup-val" title="${esc(exact.customer)}">${esc(exact.customer)}</span></div>
+              <div class="lookup-cell"><span class="lookup-lbl">Invoice Date</span><span class="lookup-val">${esc(fmtDate(exact.invoiceDate)||"—")}</span></div>
+              <div class="lookup-cell"><span class="lookup-lbl">${exact.dueDate?"Due Date":"Status"}</span><span class="lookup-val">${esc(exact.dueDate?fmtDate(exact.dueDate):exact.statusLabel)}</span></div>
+              <div class="lookup-cell"><span class="lookup-lbl">Balance / Outst.</span><span class="lookup-val" style="color:${exact.isPaid?"var(--accent-text)":"var(--amber-text)"};">${php(exact.outstanding)}</span></div>
+              <div class="lookup-cell"><span class="lookup-lbl">Amount (Gross)</span><span class="lookup-val">${php(exact.gross)}</span></div>
+              <div class="lookup-cell"><span class="lookup-lbl">Before VAT</span><span class="lookup-val">${php(exact.before)}</span></div>
+              <div class="lookup-cell"><span class="lookup-lbl">VAT (12%)</span><span class="lookup-val">${php(exact.vat)}</span></div>
+              <div class="lookup-cell"><span class="lookup-lbl">Withholding (EWT)</span><span class="lookup-val">${php(exact.ewt)}</span></div>
+            </div>
+          </div>`+(partials.length?`<div class="lookup-alt"><span class="hint">Also matching "${esc(q)}":</span>${partials.map(p=>`<button type="button" class="lookup-alt-item" data-lk-pick="${esc(p.invoiceNo)}"><span><strong class="mono">#${esc(p.invoiceNo)}</strong> · ${esc(p.customer)}</span><span class="pill ${p.isPaid?"pill-green":"pill-amber"}">${p.isPaid?"Paid":"Open"} · ${php(p.gross)}</span></button>`).join("")}</div>`:"");
+        } else if(partials.length){
+          out.innerHTML=`<div class="lookup-card"><div class="lookup-head"><strong>No exact match for SI #${esc(q)} — ${partials.length} close match${partials.length===1?"":"es"}</strong><button type="button" class="btn btn-sm btn-primary" data-lk-encode="${esc(q)}">+ Encode SI ${esc(q)}</button></div><div class="lookup-alt">${partials.map(p=>`<button type="button" class="lookup-alt-item" data-lk-pick="${esc(p.invoiceNo)}"><span><strong class="mono">#${esc(p.invoiceNo)}</strong> · ${esc(p.customer)} (${esc(fmtDate(p.invoiceDate)||"—")})</span><span class="pill ${p.isPaid?"pill-green":"pill-amber"}">${p.isPaid?"Paid":"Open"} · ${php(p.gross)}</span></button>`).join("")}</div></div>`;
+        } else {
+          out.innerHTML=`<div class="lookup-card missing"><div class="lookup-head"><div><strong style="color:var(--danger-text);">✕ SI #${esc(q)} is NOT encoded yet</strong><div class="hint" style="margin-top:2px;">Checked ${list.length} invoice(s)${csvCount?"":" — load your Invoices CSV to check older sheet entries too"}.</div></div><button type="button" class="btn btn-sm btn-primary" data-lk-encode="${esc(q)}">+ Encode SI ${esc(q)}</button></div></div>`;
+        }
+      }
+      $("lookup-si").oninput=renderInvoiceLookup;
+      $("btn-lookup-clear").onclick=()=>{$("lookup-si").value="";renderInvoiceLookup();$("lookup-si").focus();};
+      $("btn-lookup-last").onclick=()=>{const si=$("btn-lookup-last").dataset.si;if(!si)return;$("lookup-si").value=si;renderInvoiceLookup();};
+      $("lookup-result").onclick=(e)=>{
+        const pick=e.target.closest("[data-lk-pick]"); if(pick){$("lookup-si").value=pick.dataset.lkPick;renderInvoiceLookup();return;}
+        const pay=e.target.closest("[data-lk-pay]"); if(pay){$("pay-inv-no").value=pay.dataset.lkPay;$("pay-inv-no").dispatchEvent(new Event("input"));$("pay-cr").focus();return;}
+        const enc=e.target.closest("[data-lk-encode]"); if(enc){switchView("invoices");$("inv-no").value=enc.dataset.lkEncode;updateInvHelpers();$("inv-customer").focus();}
+      };
+
       function getMatcherPool(){const bySI=new Map();state.openLedger.forEach(r=>{if(r.invoiceNo)bySI.set(String(r.invoiceNo).toLowerCase(),r);});state.invoices.forEach(r=>{const m=calcMath(r.amount,r.vatStatus,r.ewtRate);bySI.set(String(r.invoiceNo).toLowerCase(),{invoiceNo:r.invoiceNo,customer:r.customer,invoiceDate:r.invoiceDate,gross:m.gross,before:m.before,vat:m.vat,ewt1:r2(m.before*0.01),net0:r2(m.before+m.vat),net1:r2(m.before+m.vat-r2(m.before*0.01)),savedEwt:r.ewtRate??state.cfg.defaultEwt});});return Array.from(bySI.values()).filter(x=>x.gross>0);}
-      function refreshMatcherMeta(){const pool=getMatcherPool();$("match-cust-list").innerHTML=[...new Set(pool.map(x=>x.customer).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}"></option>`).join("");$("btn-clear-ledger").classList.toggle("hidden",state.openLedger.length===0&&state.fullLedger.length===0);$("matcher-sub").textContent=state.openLedger.length?`Searching ${pool.length} open invoice(s) (${state.openLedger.length} CSV + ${state.invoices.length} queued).`:`Searching ${pool.length} queued invoice(s). Load your open Invoices CSV to match all unpaid clients.`;}
+      function refreshMatcherMeta(){const pool=getMatcherPool();$("match-cust-list").innerHTML=[...new Set(pool.map(x=>x.customer).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}"></option>`).join("");$("btn-clear-ledger").classList.toggle("hidden",state.openLedger.length===0&&state.fullLedger.length===0);$("matcher-sub").textContent=state.openLedger.length?`Searching ${pool.length} open invoice(s) (${state.openLedger.length} CSV + ${state.invoices.length} queued).`:`Searching ${pool.length} queued invoice(s). Load your open Invoices CSV to match all unpaid clients.`;renderInvoiceLookup();}
       function findMatches(target,cands,ewtMode){const tol=Math.max(0,Number(state.cfg.matchTolerance??1.5)),results=[],seen=new Set(),pool=cands.slice(0,22),modes=ewtMode==="0"?[0]:(ewtMode==="1"?[1]:["auto",0,1]);for(const mode of modes){const items=pool.map(it=>{const rate=mode==="auto"?(Number(it.savedEwt)===1?1:0):mode;return{it,rate,pay:r2(rate===1?it.net1:it.net0)};}).sort((a,b)=>b.pay-a.pay),n=items.length,sfx=new Array(n+1).fill(0);for(let i=n-1;i>=0;i--)sfx[i]=sfx[i+1]+items[i].pay;let nodes=0;const chosen=[];const dfs=(idx,sum)=>{if(results.length>=6||++nodes>25000)return;const diff=target-sum;if(chosen.length>0&&Math.abs(diff)<=tol){const key=chosen.map(x=>`${x.it.invoiceNo}@${x.rate}`).sort().join("|");if(!seen.has(key)){seen.add(key);results.push({mode,sum:r2(sum),diff:r2(diff),items:[...chosen]});}return;}if(idx>=n||sum>target+tol||sum+sfx[idx]<target-tol)return;chosen.push(items[idx]);dfs(idx+1,sum+items[idx].pay);chosen.pop();dfs(idx+1,sum);};dfs(0,0);}return results.sort((a,b)=>Math.abs(a.diff)-Math.abs(b.diff)||a.items.length-b.items.length).slice(0,5);}
       $("btn-run-match").onclick=()=>{const target=parseAmt($("match-amount").value),out=$("match-results");if(!(target>0)){toast("Enter a deposit or cheque amount.","warn");return;}const cf=$("match-customer").value.trim().toLowerCase(),pool=getMatcherPool().filter(x=>!cf||String(x.customer||"").toLowerCase().includes(cf));out.classList.remove("hidden");if(!pool.length){out.innerHTML=`<div class="warn-box">No open invoices found.</div>`;return;}const matches=findMatches(target,pool,$("match-ewt").value);if(!matches.length){const near=pool.sort((a,b)=>Math.abs(a.net1-target)-Math.abs(b.net1-target)).slice(0,4);out.innerHTML=`<div class="warn-box">No exact match for <strong>${php(target)}</strong>. Closest invoices (check partial payment):</div><div class="table-wrap" style="border:1px solid var(--border);border-radius:12px;"><table><thead><tr><th>SI #</th><th>Customer</th><th class="num">0% EWT</th><th class="num">1% EWT</th><th>Action</th></tr></thead><tbody>${near.map(s=>`<tr><td class="mono" style="font-weight:700;">${esc(s.invoiceNo)}</td><td>${esc(s.customer)}</td><td class="num">${php(s.net0)}</td><td class="num">${php(s.net1)}</td><td><button type="button" class="btn btn-sm" data-psi="${esc(s.invoiceNo)}" data-pbal="${r2(s.net1-target)}">Log Partial</button></td></tr>`).join("")}</tbody></table></div>`;out.querySelectorAll("[data-psi]").forEach(b=>b.onclick=()=>{const bal=Number(b.dataset.pbal);$("pay-inv-no").value=b.dataset.psi;$("pay-remarks").value=`Partial payment (${php(target)})${bal>0?` — rem bal ~${php(bal)}`:""}`;$("pay-cr").focus();});return;}out.innerHTML=matches.map((m,idx)=>{const tag=Math.abs(m.diff)<0.01?`<span class="pill pill-green">Exact match</span>`:`<span class="pill pill-amber">Diff ${m.diff>0?"+":"−"}${php(Math.abs(m.diff))}</span>`;return`<div style="border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--canvas);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><strong>Match ${idx+1} · ${m.items.length} invoice${m.items.length===1?"":"s"}</strong>${tag}<span class="hint">Sum: <strong>${php(m.sum)}</strong></span></div><button type="button" class="btn btn-sm btn-primary" data-qm="${idx}">Queue All ${m.items.length}</button></div><div class="table-wrap"><table><thead><tr><th>SI #</th><th>Customer</th><th>EWT</th><th class="num">Gross</th><th class="num">Payable</th></tr></thead><tbody>${m.items.map(x=>`<tr><td class="mono" style="font-weight:700;">${esc(x.it.invoiceNo)}</td><td>${esc(x.it.customer)}</td><td class="tabular">${x.rate}%</td><td class="num">${php(x.it.gross)}</td><td class="num" style="font-weight:700;">${php(x.pay)}</td></tr>`).join("")}</tbody></table></div></div>`;}).join("");out.querySelectorAll("[data-qm]").forEach(b=>b.onclick=()=>{const picked=matches[+b.dataset.qm];if(!picked)return;const pDate=$("pay-date").value||todayISO(),pMethod=$("pay-method").value,pCr=$("pay-cr").value.trim(),note=picked.items.length>1?`Batch payment ${php(target)} (${picked.items.length} SIs)`:`Matched ${php(target)}`;picked.items.forEach(x=>state.payments.push({id:uid("pay"),invoiceNo:x.it.invoiceNo,paymentDate:pDate,paymentMethod:pMethod,crNumber:pCr,remarks:note,verified:false}));save(KEYS.pay,state.payments);renderPayments();updateCounts();toast(`Queued ${picked.items.length} payment(s).`,"ok");});};
       $("btn-open-ledger-csv").onclick=()=>$("ledger-csv-input").click();
       $("btn-clear-ledger").onclick=()=>{state.openLedger=[];state.fullLedger=[];save(KEYS.ledger,[]);save(KEYS.fullLedger,[]);refreshMatcherMeta();renderCompanyBreakdown();$("match-results").classList.add("hidden");toast("Cleared CSV ledger.","ok");};
-      $("ledger-csv-input").onchange=(e)=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{const p=parseCSV(r.result);if(p.length<2)return;let hi=0;for(let i=0;i<Math.min(6,p.length);i++)if(/invoice\s*no|si\s*#/i.test(p[i].join(" "))&&/customer|company/i.test(p[i].join(" "))){hi=i;break;}const h=p[hi],iSi=guessCol(h,[/^invoice\s*no$/i,/\bs\/?i\b/,/invoice/]),iCust=guessCol(h,[/^customer$/i,/company/,/client/]),iDate=guessCol(h,[/invoice\s*date/,/\bdate\b/],[/due/,/pay/]),iAmt=guessCol(h,[/^amount$/i,/line\s*total/,/total\s*price/,/\btotal\b/],[/before/,/cost/,/outstanding/]),iVat=guessCol(h,[/vat\s*status/,/\bvat\b/]),iOut=guessCol(h,[/outstanding/]),iStatus=guessCol(h,[/^status$/i,/payment\s*status/],[/vat/]),iBefore=guessCol(h,[/amount\s*before\s*vat/]),iWht=guessCol(h,[/withholding/,/\bewt\b/]);if(iSi<0||(iAmt<0&&iOut<0)){toast("Could not detect SI # & Amount.","warn");return;}const openOut=[],allOut=[];for(const row of p.slice(hi+1)){const si=String(row[iSi]||"").trim();if(!si)continue;const isPaidStatus=iStatus>=0&&/\b(paid|collected|settled)\b/i.test(row[iStatus]||"");const hasOut=iOut>=0&&row[iOut]!=="";const ov=hasOut?parseAmt(row[iOut]):0;const cust=iCust>=0?String(row[iCust]||"").trim():"",vr=iVat>=0?String(row[iVat]||"").toUpperCase():"INCLUSIVE",vs=/ZERO/.test(vr)?"ZERO RATED":(/EXC/.test(vr)?"EXCLUSIVE":"INCLUSIVE"),gross=iAmt>=0?parseAmt(row[iAmt]):ov,mc=findCust(cust),m=calcMath(gross,vs,mc?mc.ewtRate:state.cfg.defaultEwt),before=(iBefore>=0&&parseAmt(row[iBefore])>0)?parseAmt(row[iBefore]):m.before,vatAmt=vs==="ZERO RATED"?0:r2(before*0.12),wht=iWht>=0?parseAmt(row[iWht]):0,ewt1=r2(before*0.01),isPaid=isPaidStatus||(hasOut&&ov<=0);const netTarget=r2(before+vatAmt-(wht>0?wht:(mc&&Number(mc.ewtRate)===1?ewt1:0)));const paidAmt=isPaid?r2(gross):(hasOut?r2(Math.max(0,gross-Math.min(gross,ov))):0);const rec={invoiceNo:si,customer:cust,invoiceDate:iDate>=0?normDate(row[iDate]):"",gross:r2(gross),before:r2(before),vat:r2(vatAmt),ewt1,net0:r2(before+vatAmt),net1:r2(before+vatAmt-ewt1),savedEwt:wht>0?1:(mc?mc.ewtRate:0),isPaid,paidAmt,outstanding:hasOut?r2(Math.max(0,ov)):(isPaid?0:netTarget)};allOut.push(rec);if(!isPaid)openOut.push(rec);}state.openLedger=openOut;state.fullLedger=allOut;save(KEYS.ledger,openOut);save(KEYS.fullLedger,allOut);refreshMatcherMeta();renderCompanyBreakdown();toast(`Loaded ${allOut.length} invoice(s) (${openOut.length} open, ${allOut.length-openOut.length} collected).`,"ok");};r.readAsText(f);e.target.value="";};
+      $("ledger-csv-input").onchange=(e)=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{const p=parseCSV(r.result);if(p.length<2)return;let hi=0;for(let i=0;i<Math.min(6,p.length);i++)if(/invoice\s*no|si\s*#/i.test(p[i].join(" "))&&/customer|company/i.test(p[i].join(" "))){hi=i;break;}const h=p[hi],iSi=guessCol(h,[/^invoice\s*no$/i,/\bs\/?i\b/,/invoice/]),iCust=guessCol(h,[/^customer$/i,/company/,/client/]),iDate=guessCol(h,[/invoice\s*date/,/\bdate\b/],[/due/,/pay/]),iDue=guessCol(h,[/due\s*date/]),iAmt=guessCol(h,[/^amount$/i,/line\s*total/,/total\s*price/,/\btotal\b/],[/before/,/cost/,/outstanding/]),iVat=guessCol(h,[/vat\s*status/,/\bvat\b/]),iOut=guessCol(h,[/outstanding/]),iStatus=guessCol(h,[/^status$/i,/payment\s*status/],[/vat/]),iBefore=guessCol(h,[/amount\s*before\s*vat/]),iWht=guessCol(h,[/withholding/,/\bewt\b/]);if(iSi<0||(iAmt<0&&iOut<0)){toast("Could not detect SI # & Amount.","warn");return;}const openOut=[],allOut=[];for(const row of p.slice(hi+1)){const si=String(row[iSi]||"").trim();if(!si)continue;const rawStatus=iStatus>=0?String(row[iStatus]||"").trim():"";const isPaidStatus=/\b(paid|collected|settled)\b/i.test(rawStatus);const hasOut=iOut>=0&&row[iOut]!=="";const ov=hasOut?parseAmt(row[iOut]):0;const cust=iCust>=0?String(row[iCust]||"").trim():"",vr=iVat>=0?String(row[iVat]||"").toUpperCase():"INCLUSIVE",vs=/ZERO/.test(vr)?"ZERO RATED":(/EXC/.test(vr)?"EXCLUSIVE":"INCLUSIVE"),gross=iAmt>=0?parseAmt(row[iAmt]):ov,mc=findCust(cust),m=calcMath(gross,vs,mc?mc.ewtRate:state.cfg.defaultEwt),before=(iBefore>=0&&parseAmt(row[iBefore])>0)?parseAmt(row[iBefore]):m.before,vatAmt=vs==="ZERO RATED"?0:r2(before*0.12),wht=iWht>=0?parseAmt(row[iWht]):0,ewt1=r2(before*0.01),isPaid=isPaidStatus||(hasOut&&ov<=0);const ewtAmt=wht>0?r2(wht):(mc&&Number(mc.ewtRate)===1?ewt1:0);const netTarget=r2(before+vatAmt-ewtAmt);const paidAmt=isPaid?r2(gross):(hasOut?r2(Math.max(0,gross-Math.min(gross,ov))):0);const rec={invoiceNo:si,customer:cust,invoiceDate:iDate>=0?normDate(row[iDate]):"",dueDate:iDue>=0&&row[iDue]?normDate(row[iDue]):"",gross:r2(gross),before:r2(before),vat:r2(vatAmt),ewt1,ewtAmt,net0:r2(before+vatAmt),net1:r2(before+vatAmt-ewt1),savedEwt:wht>0?1:(mc?mc.ewtRate:0),isPaid,statusLabel:rawStatus||(isPaid?"Paid":"Unpaid"),paidAmt,outstanding:hasOut?r2(Math.max(0,ov)):(isPaid?0:netTarget)};allOut.push(rec);if(!isPaid)openOut.push(rec);}state.openLedger=openOut;state.fullLedger=allOut;save(KEYS.ledger,openOut);save(KEYS.fullLedger,allOut);refreshMatcherMeta();renderCompanyBreakdown();toast(`Loaded ${allOut.length} invoice(s) (${openOut.length} open, ${allOut.length-openOut.length} collected).`,"ok");};r.readAsText(f);e.target.value="";};
       const refreshPayList=()=>{$("pay-inv-list").innerHTML=getMatcherPool().map(r=>`<option value="${esc(r.invoiceNo)}">${esc(r.customer)} · ${php(r.gross)}</option>`).join("");};
-      $("pay-inv-no").oninput=()=>{const m=getMatcherPool().find(r=>String(r.invoiceNo).toLowerCase()===$("pay-inv-no").value.trim().toLowerCase()),lk=$("pay-lookup");if(m){lk.textContent=`${m.customer} · 0% EWT: ${php(m.net0)} | 1% EWT: ${php(m.net1)}`;lk.classList.remove("hidden");}else lk.classList.add("hidden");};
+      $("pay-inv-no").oninput=()=>{const q=$("pay-inv-no").value.trim(),lk=$("pay-lookup");if(!q){lk.classList.add("hidden");return;}const enc=getAllEncodedInvoices().list.find(r=>r.invoiceNo.toLowerCase()===q.toLowerCase()||normSI(r.invoiceNo)===normSI(q));if(enc){lk.innerHTML=enc.isPaid?`<span style="color:var(--accent-text);font-weight:700;">✓ Already Paid (${esc(enc.statusLabel)})</span> · ${esc(enc.customer)} · ${php(enc.gross)}`:`${esc(enc.customer)} · Bal ${php(enc.outstanding)} | Gross ${php(enc.gross)}`;lk.classList.remove("hidden");}else{lk.innerHTML=`<span style="color:var(--amber-text);font-weight:600;">Not found in encoded list yet</span>`;lk.classList.remove("hidden");}};
       $("btn-pay-reset").onclick=()=>{$("pay-inv-no").value="";$("pay-cr").value="";$("pay-remarks").value="";$("pay-date").value=todayISO();$("pay-lookup").classList.add("hidden");};
       $("payment-form").onsubmit=(e)=>{e.preventDefault();const invoiceNo=$("pay-inv-no").value.trim();if(!invoiceNo){toast("Enter Invoice No.","warn");return;}state.payments.push({id:uid("pay"),invoiceNo,paymentDate:$("pay-date").value||todayISO(),paymentMethod:$("pay-method").value,crNumber:$("pay-cr").value.trim(),remarks:$("pay-remarks").value.trim(),verified:false});save(KEYS.pay,state.payments);$("btn-pay-reset").click();renderPayments();updateCounts();toast("Payment queued.","ok");};
       const payRows=()=>state.cfg.verifiedOnly?state.payments.filter(p=>p.verified):state.payments;
@@ -1961,7 +2088,7 @@
       $("btn-copy-pay-fh").onclick=()=>{const r=payRows();if(r.length)copyText(r.map(p=>[p.paymentMethod,p.crNumber,p.remarks].map(tsvCell).join("\t")).join("\n"),`Copied Cols F–H (${r.length}).`);};
       $("btn-export-pay-csv").onclick=()=>{const r=payRows();if(!r.length){toast("Queue is empty.","warn");return;}const h=["Payment ID","Invoice No","Customer","Payment Date","Total Amount","Payment Method","CR Number","Remarks"];download(`NAM-ARMS_Payments_${todayISO()}.csv`,[h.map(csvCell).join(","),...r.map(p=>["",p.invoiceNo,"",fmtDate(p.paymentDate),"",p.paymentMethod,p.crNumber,p.remarks].map(csvCell).join(","))].join("\r\n"));toast("Exported Payments (A–H).","ok");};
       $("btn-clear-pay").onclick=async()=>{if(state.payments.length&&await askConfirm("Clear Payments?",`Remove all ${state.payments.length} queued payment(s)?`,"Clear All")){state.payments=[];save(KEYS.pay,[]);renderPayments();updateCounts();}};
-      function renderPayments(){$("pay-queue-sub").textContent=`${state.payments.length} row${state.payments.length===1?"":"s"} ready`;const tb=$("pay-tbody");if(!state.payments.length){tb.innerHTML=`<tr><td colspan="7" class="empty-row">No payments queued yet.</td></tr>`;return;}tb.innerHTML=state.payments.map(p=>`<tr class="${p.verified?"verified-row":""}"><td><button class="verify-btn ${p.verified?"checked":""}" data-pa="ver" data-id="${p.id}">✓</button></td><td class="mono" style="font-weight:700;">${esc(p.invoiceNo)}</td><td class="tabular">${esc(fmtDate(p.paymentDate))}</td><td>${esc(p.paymentMethod)}</td><td class="mono">${esc(p.crNumber)||"—"}</td><td>${esc(p.remarks)||"—"}</td><td><button class="btn btn-sm btn-danger-soft" data-pa="del" data-id="${p.id}">Del</button></td></tr>`).join("");}
+      function renderPayments(){$("pay-queue-sub").textContent=`${state.payments.length} row${state.payments.length===1?"":"s"} ready`;const tb=$("pay-tbody");if(!state.payments.length){tb.innerHTML=`<tr><td colspan="7" class="empty-row">No payments queued yet.</td></tr>`;}else{tb.innerHTML=state.payments.map(p=>`<tr class="${p.verified?"verified-row":""}"><td><button class="verify-btn ${p.verified?"checked":""}" data-pa="ver" data-id="${p.id}">✓</button></td><td class="mono" style="font-weight:700;">${esc(p.invoiceNo)}</td><td class="tabular">${esc(fmtDate(p.paymentDate))}</td><td>${esc(p.paymentMethod)}</td><td class="mono">${esc(p.crNumber)||"—"}</td><td>${esc(p.remarks)||"—"}</td><td><button class="btn btn-sm btn-danger-soft" data-pa="del" data-id="${p.id}">Del</button></td></tr>`).join("");}renderInvoiceLookup();}
       $("pay-tbody").onclick=async(e)=>{const b=e.target.closest("button[data-pa]");if(!b)return;const p=state.payments.find(x=>x.id===b.dataset.id);if(!p)return;if(b.dataset.pa==="ver"){p.verified=!p.verified;save(KEYS.pay,state.payments);renderPayments();}else if(await askConfirm("Delete Payment?",`Remove SI ${p.invoiceNo}?`,"Delete")){state.payments=state.payments.filter(x=>x.id!==p.id);save(KEYS.pay,state.payments);renderPayments();updateCounts();}};
 
       /* Customers */
@@ -1994,6 +2121,7 @@
         "btn-tools": "Optional tools, Hints toggle, Density & Defaults",
         "btn-dash-bf": "Copy Cols B–F (PO to Amount) → paste in Sheet Col B",
         "btn-dash-lm": "Copy Cols L–M (VAT & Remarks) → paste in Sheet Col L",
+        "btn-dash-check-si": "Check if an SI# (e.g. 1000) is already encoded — Paid or Unpaid",
         "btn-dash-sales-summary": "Copies a neat text breakdown of collectibles & flagged SIs",
         "btn-open-web-csv": "Group an exported web CSV into invoices automatically",
         "btn-inc-inv": "Jump to the next invoice number in sequence",
